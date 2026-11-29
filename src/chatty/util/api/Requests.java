@@ -171,6 +171,17 @@ public class Requests {
     //=======
     
     public void verifyToken(String token) {
+        verifyToken(token, info -> listener.tokenVerified(token, info));
+    }
+    
+    /**
+     * Verify the given token.
+     * 
+     * @param token The token
+     * @param result Receives the TokenInfo, which is invalid if the token is
+     * invalid, or null if an error occured
+     */
+    public void verifyToken(String token, Consumer<TokenInfo> result) {
         String url = "https://id.twitch.tv/oauth2/validate";
         // Not an old API request, but needs the same Authorization header
         TwitchApiRequest request = new TwitchApiRequest(url, null);
@@ -178,15 +189,15 @@ public class Requests {
         execute(request, r -> {
             if (r.responseCode == 200) {
                 TokenInfo tokenInfo = Parsing.parseVerifyToken(r.text);
-                listener.tokenVerified(token, tokenInfo);
+                result.accept(tokenInfo);
             }
             else if (r.responseCode == 401) {
                 // Invalid token
-                listener.tokenVerified(token, new TokenInfo());
+                result.accept(new TokenInfo());
             }
             else {
                 // Another error occured
-                listener.tokenVerified(token, null);
+                result.accept(null);
             }
         });
     }

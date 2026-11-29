@@ -154,7 +154,12 @@ public class TwitchClient {
     
     public final ChatLog chatLog;
     
-    private final TwitchConnection c;
+    private final ConnectionManager c;
+    
+    /**
+     * Additional accounts, which use their own connection.
+     */
+    public final AccountManager accounts;
     
     /**
      * Holds the TwitchApi object, which is used to make API requests
@@ -361,7 +366,8 @@ public class TwitchClient {
 
         historyManager = new HistoryManager(settings);
         
-        c = new TwitchConnection(new Messages(), settings, "main", roomManager);
+        accounts = new AccountManager(settings);
+        c = new ConnectionManager(new Messages(), settings, roomManager, accounts);
         c.setUserSettings(new User.UserSettings(
                 settings.getInt("userDialogMessageLimit"),
                 usercolorManager, addressbook, usericonManager));
@@ -373,7 +379,7 @@ public class TwitchClient {
         // Uses TwitchConnection
         AccessChecker.setInstance(new AccessChecker(settings, this));
         
-        w = new WhisperManager(new MyWhisperListener(), settings, c, this);
+        w = new WhisperManager(new MyWhisperListener(), settings, c.getMain(), this);
         
         streamStatusWriter = new StreamStatusWriter(Chatty.getPath(PathType.EXPORT), api);
         streamStatusWriter.setSetting(settings.getString("statusWriter"));
@@ -768,7 +774,52 @@ public class TwitchClient {
     }
     
     public User getLocalUser(String channel) {
-        return c.getExistingUser(channel, c.getUsername());
+        return c.getExistingUser(channel, c.getUsername(channel));
+    }
+    
+    /**
+     * The name of the account the given channel is joined with, which may be
+     * an additional account.
+     * 
+     * @param channel The channel
+     * @return The account name
+     */
+    public String getUsername(String channel) {
+        return c.getUsername(channel);
+    }
+    
+    /**
+     * The additional account the channel is joined with.
+     * 
+     * @param channel The channel
+     * @return The account name, or null if joined with the main account
+     */
+    public String getChannelAccount(String channel) {
+        return c.getAccount(channel);
+    }
+    
+    /**
+     * Change which account the channel is joined with, moving it to the
+     * connection of that account if it's currently open.
+     * 
+     * @param channel The channel
+     * @param account The name of an additional account, or null for the main
+     * account
+     */
+    public void setChannelAccount(String channel, String account) {
+        c.setChannelAccount(channel, account);
+        g.updateChannelAccount(channel);
+    }
+    
+    /**
+     * Remove an additional account, moving its open channels to the main
+     * connection.
+     * 
+     * @param account The account name
+     */
+    public void removeAccount(String account) {
+        c.accountRemoved(account);
+        accounts.removeAccount(account);
     }
     
     public void clearUserList() {
@@ -1094,11 +1145,23 @@ public class TwitchClient {
      * parent id of a thread, not as a first response)
      */
     private void sendReply(String channel, String text, String atUsername, String atMsgId, String atMsg) {
-        String tempMsgId = sendMessageManager.sendApiMessage(channel, text, atMsgId, false);
-        MsgTags tags = MsgTags.create(
-                "reply-parent-msg-id", atMsgId,
-                // Could be used later on to attach actual msg id to message in chat
-                "chatty-temp-msg-id", tempMsgId);
+        MsgTags tags;
+        if (c.getAccount(channel) != null) {
+            // Additional account: Send through its own connection
+            if (!c.sendSpamProtectedMessage(channel, text, false,
+                    MsgTags.create("reply-parent-msg-id", atMsgId))) {
+                g.printLine("# Message not sent to prevent ban: " + text);
+                return;
+            }
+            tags = MsgTags.create("reply-parent-msg-id", atMsgId);
+        }
+        else {
+            String tempMsgId = sendMessageManager.sendApiMessage(channel, text, atMsgId, false);
+            tags = MsgTags.create(
+                    "reply-parent-msg-id", atMsgId,
+                    // Could be used later on to attach actual msg id to message in chat
+                    "chatty-temp-msg-id", tempMsgId);
+        }
         User user = c.localUserJoined(channel);
         String localOutputText = text;
         if (!text.startsWith("@")) {
@@ -1108,9 +1171,49 @@ public class TwitchClient {
         g.printMessage(user, localOutputText, false, tags);
     }
     
+    private void commandAccounts(Room room) {
+        List<AccountManager.Account> list = accounts.getAccounts();
+        if (list.isEmpty()) {
+            g.printLine(room, Language.getString("accounts.none"));
+            return;
+        }
+        StringBuilder b = new StringBuilder(Language.getString("accounts.list"));
+        for (AccountManager.Account account : list) {
+            b.append(" ").append(account.username);
+            Set<String> channels = accounts.getChannels(account.username);
+            if (!channels.isEmpty()) {
+                b.append(" (").append(StringUtil.join(channels, ", ")).append(")");
+            }
+        }
+        g.printLine(room, b.toString());
+    }
+    
+    private void commandAccount(Room room, String args) {
+        String channel = room.getChannel();
+        if (!Helper.isRegularChannelStrict(channel)) {
+            g.printLine(room, Language.getString("accounts.noChannel"));
+            return;
+        }
+        if (StringUtil.isNullOrEmpty(args)) {
+            g.printLine(room, Language.getString("accounts.current", c.getUsername(channel)));
+            return;
+        }
+        String name = args.trim();
+        if (name.equalsIgnoreCase("main") || name.equalsIgnoreCase(getUsername())) {
+            setChannelAccount(channel, null);
+        }
+        else if (accounts.hasAccount(name)) {
+            setChannelAccount(channel, name);
+        }
+        else {
+            g.printLine(room, Language.getString("accounts.notFound", name));
+        }
+    }
+    
     public boolean isOwnUsername(String name) {
         String ownUsername = getUsername();
-        return ownUsername != null && ownUsername.equalsIgnoreCase(name);
+        return (ownUsername != null && ownUsername.equalsIgnoreCase(name))
+                || accounts.hasAccount(name);
     }
     
     private boolean checkRejectTimedMessage(Room room, Parameters parameters) {
@@ -1243,6 +1346,12 @@ public class TwitchClient {
         commands.add("reconnect", p -> commandReconnect());
         commands.add("connection", p -> {
             g.printLine(p.getRoom(), c.getConnectionInfo());
+        });
+        commands.add("accounts", p -> {
+            commandAccounts(p.getRoom());
+        });
+        commands.add("account", "[account name|main]", p -> {
+            commandAccount(p.getRoom(), p.getArgs());
         });
         commands.add("join", p -> {
             commandJoinChannel(p.getArgs());
@@ -2006,7 +2115,7 @@ public class TwitchClient {
                 }
                 return;
             } else if (parameter.startsWith("file ")) {
-                RawMessageTest.simulateFile(c, parameter.substring("file ".length()));
+                RawMessageTest.simulateFile(c.getMain(), parameter.substring("file ".length()));
             }
             String raw = RawMessageTest.simulateIRC(channel, parameter, c.getUsername());
             if (raw != null) {
@@ -3638,6 +3747,7 @@ public class TwitchClient {
         public void onJoinScheduled(Collection<String> channels) {
             for (String channel : channels) {
                 g.joinScheduled(channel);
+                g.updateChannelAccount(channel);
             }
             updateStreamChatLogos(channels);
             // Try to request stream info for all, so it doesn't do it one by one
@@ -3659,6 +3769,7 @@ public class TwitchClient {
                 g.printStreamInfo(room);
             }
             g.printLine(room, Language.getString("chat.joining", room));
+            g.updateChannelAccount(room.getChannel());
         }
 
         @Override

@@ -104,6 +104,7 @@ public class MainMenu extends JMenuBar {
         setIcon(addItem(main,"settings", Language.getString("menubar.dialog.settings"),
                 KeyEvent.VK_S), "preferences-system.png");
         addItem(main,"configureLogin", Language.getString("menubar.dialog.login"));
+        addItem(main,"configureAccounts", Language.getString("menubar.dialog.accounts"));
         main.addSeparator();
         addItem(main,"saveSettings", Language.getString("menubar.dialog.save"));
         main.addSeparator();

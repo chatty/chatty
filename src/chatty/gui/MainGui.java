@@ -4,6 +4,7 @@ package chatty.gui;
 import chatty.gui.transparency.TransparencyManager;
 import chatty.gui.laf.LaF;
 import chatty.util.colors.HtmlColors;
+import chatty.AccountManager;
 import chatty.Addressbook;
 import chatty.ChannelState;
 import chatty.gui.components.textpane.UserMessage;
@@ -17,6 +18,7 @@ import chatty.gui.components.admin.AdminDialog;
 import chatty.gui.components.ConnectionDialog;
 import chatty.gui.components.Channel;
 import chatty.gui.components.TokenGetDialog;
+import chatty.gui.components.AccountsDialog;
 import chatty.gui.components.FavoritesDialog;
 import chatty.gui.components.JoinDialog;
 import chatty.util.*;
@@ -56,6 +58,7 @@ import chatty.gui.components.StreamChat;
 import chatty.gui.transparency.TransparencyDialog;
 import chatty.gui.components.admin.SelectGameDialog;
 import chatty.gui.components.updating.UpdateDialog;
+import chatty.gui.components.menus.ChannelContextMenu;
 import chatty.gui.components.menus.CommandActionEvent;
 import chatty.gui.components.menus.CommandMenuItems;
 import chatty.gui.components.menus.ContextMenuHelper;
@@ -149,6 +152,13 @@ public class MainGui extends JFrame implements Runnable {
     private ConnectionDialog connectionDialog;
     private TokenDialog tokenDialog;
     private TokenGetDialog tokenGetDialog;
+    private AccountsDialog accountsDialog;
+    
+    /**
+     * Whether the login data currently being requested is for an additional
+     * account (instead of the main account).
+     */
+    private boolean tokenGetForAccount;
     private DebugWindow debugWindow;
     private UserInfoManager userInfoDialog;
     private About aboutDialog;
@@ -241,6 +251,14 @@ public class MainGui extends JFrame implements Runnable {
         
         actionListener = new MyActionListener();
         TextSelectionMenu.listener = contextMenuListener;
+        ChannelContextMenu.mainAccountName = () -> client.settings.getString("username");
+        ChannelContextMenu.accountNames = () -> {
+            List<String> result = new ArrayList<>();
+            for (AccountManager.Account account : client.accounts.getAccounts()) {
+                result.add(account.username);
+            }
+            return result;
+        };
         
         // Error/debug stuff
         debugWindow = new DebugWindow(new DebugCheckboxListener());
@@ -1971,6 +1989,8 @@ public class MainGui extends JFrame implements Runnable {
                 }
             } else if (cmd.equals("configureLogin")) {
                 openTokenDialog();
+            } else if (cmd.equals("configureAccounts")) {
+                openAccountsDialog();
             } else if (cmd.equals("addStreamHighlight")) {
                 client.commandAddStreamHighlight(channels.getActiveChannel().getRoom(), null);
             } else if (cmd.equals("openStreamHighlights")) {
@@ -2261,6 +2281,13 @@ public class MainGui extends JFrame implements Runnable {
             }
             else if (cmd.equals("closeChannel")) {
                 client.closeChannel(channel.getChannel());
+            }
+            else if (cmd.startsWith(ChannelContextMenu.ACCOUNT_PREFIX)) {
+                String account = cmd.substring(ChannelContextMenu.ACCOUNT_PREFIX.length());
+                client.setChannelAccount(channel.getChannel(), account.isEmpty() ? null : account);
+            }
+            else if (cmd.equals("manageAccounts")) {
+                openAccountsDialog();
             }
             else if (cmd.equals("srcOpen")) {
                 client.speedruncom.openCurrentGame(channel);
@@ -5148,6 +5175,109 @@ public class MainGui extends JFrame implements Runnable {
     private void tokenGetDialogClosed() {
         tokenGetDialog.setVisible(false);
         client.stopWebserver();
+        setTokenGetForAccount(false);
+    }
+    
+    private void setTokenGetForAccount(boolean forAccount) {
+        tokenGetForAccount = forAccount;
+        tokenGetDialog.setAccountMode(forAccount);
+    }
+    
+    //==========================
+    // Additional accounts
+    //==========================
+    
+    public void openAccountsDialog() {
+        if (accountsDialog == null) {
+            accountsDialog = new AccountsDialog(this, client.accounts, new AccountsDialog.Listener() {
+                
+                @Override
+                public void addAccount() {
+                    setTokenGetForAccount(true);
+                    tokenGetDialog.setLocationRelativeTo(accountsDialog);
+                    tokenGetDialog.reset();
+                    client.startWebserver();
+                    tokenGetDialog.setVisible(true);
+                }
+                
+                @Override
+                public void removeAccount(String username, boolean revoke) {
+                    AccountManager.Account account = client.accounts.getAccount(username);
+                    if (account != null && revoke) {
+                        client.api.revokeToken(account.token);
+                    }
+                    client.removeAccount(username);
+                    updateAccountsDialog();
+                }
+            });
+            accountsDialog.setLocationRelativeTo(this);
+        }
+        updateAccountsDialog();
+        accountsDialog.setVisible(true);
+    }
+    
+    private void updateAccountsDialog() {
+        if (accountsDialog != null) {
+            accountsDialog.update(client.settings.getString("username"));
+        }
+    }
+    
+    /**
+     * Login data for an additional account received from the webserver.
+     * 
+     * @param token 
+     */
+    private void accountTokenReceived(String token) {
+        if (tokenGetDialog.isVisible()) {
+            tokenGetDialog.tokenReceived();
+        }
+        client.api.verifyToken(token, info -> {
+            SwingUtilities.invokeLater(() -> accountTokenVerified(token, info));
+        });
+    }
+    
+    private void accountTokenVerified(String token, TokenInfo info) {
+        client.stopWebserver();
+        String result;
+        if (info == null) {
+            result = Language.getString("accounts.add.error");
+        }
+        else if (!info.valid) {
+            result = Language.getString("accounts.add.invalid");
+        }
+        else if (!info.hasChatAccess()) {
+            result = Language.getString("accounts.add.noChatAccess");
+        }
+        else if (info.name.equalsIgnoreCase(client.settings.getString("username"))) {
+            result = Language.getString("accounts.add.isMain", info.name);
+        }
+        else {
+            boolean existed = client.accounts.hasAccount(info.name);
+            client.accounts.putAccount(info.name, info.userId, token, info.scopes);
+            result = Language.getString(existed ? "accounts.add.updated" : "accounts.add.added", info.name);
+        }
+        tokenGetDialog.setVisible(false);
+        setTokenGetForAccount(false);
+        updateAccountsDialog();
+        printSystem(result);
+        if (accountsDialog != null && accountsDialog.isVisible()) {
+            JOptionPane.showMessageDialog(accountsDialog, result);
+        }
+    }
+    
+    /**
+     * Update which additional account (if any) is shown for the channel.
+     * 
+     * @param channel The channel
+     */
+    public void updateChannelAccount(String channel) {
+        SwingUtilities.invokeLater(() -> {
+            Channel chan = channels.getExistingChannel(channel);
+            if (chan != null) {
+                chan.setAccount(client.getChannelAccount(channel));
+            }
+            updateAccountsDialog();
+        });
     }
     
     /**
@@ -5156,6 +5286,10 @@ public class MainGui extends JFrame implements Runnable {
      * @param token 
      */
     private void tokenReceived(String token) {
+        if (tokenGetForAccount) {
+            accountTokenReceived(token);
+            return;
+        }
         client.settings.setString("token", token);
         client.settings.setBoolean("foreignToken", false);
         if (tokenGetDialog.isVisible()) {

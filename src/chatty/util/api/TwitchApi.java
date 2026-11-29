@@ -354,6 +354,17 @@ public class TwitchApi {
         requests.verifyToken(token);
     }
     
+    /**
+     * Verify the given token, for example of an additional account.
+     * 
+     * @param token The token
+     * @param result Receives the TokenInfo, which is invalid if the token is
+     * invalid, or null if an error occured
+     */
+    public void verifyToken(String token, java.util.function.Consumer<TokenInfo> result) {
+        requests.verifyToken(token, result);
+    }
+    
     public String getToken() {
         return defaultToken;
     }

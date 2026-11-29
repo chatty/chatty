@@ -194,6 +194,16 @@ public class SettingsManager {
         settings.addBoolean("usePassword", false, false);
         settings.addList("scopes", new HashSet<>(), Setting.STRING);
         settings.setFile("scopes", loginFile);
+        
+        // Additional accounts (username -> value), see AccountManager
+        settings.addMap("accountTokens", new HashMap<>(), Setting.STRING);
+        settings.setFile("accountTokens", loginFile);
+        settings.addMap("accountUserIds", new HashMap<>(), Setting.STRING);
+        settings.setFile("accountUserIds", loginFile);
+        settings.addMap("accountScopes", new HashMap<>(), Setting.STRING);
+        settings.setFile("accountScopes", loginFile);
+        // Channel -> additional account username to join the channel with
+        settings.addMap("channelAccounts", new HashMap<>(), Setting.STRING);
 
         //=================
         // Appearance / GUI

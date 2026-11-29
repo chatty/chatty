@@ -47,6 +47,8 @@ public class TokenGetDialog extends JDialog implements ItemListener, ActionListe
     
     private String currentUrl = TwitchClient.REQUEST_TOKEN_URL;
     
+    private final LinkLabel infoLabel;
+    
     public TokenGetDialog(MainGui owner) {
         super(owner,"Get login data",true);
         this.setResizable(false);
@@ -58,7 +60,8 @@ public class TokenGetDialog extends JDialog implements ItemListener, ActionListe
         GridBagConstraints gbc;
         gbc = makeGridBagConstraints(0,0,2,1,GridBagConstraints.CENTER);
         gbc.insets = new Insets(5,5,10,5);
-        add(new LinkLabel("<html><body style='width:300px;'>"+Language.getString("login.getTokenInfo"), owner.getLinkLabelListener()), gbc);
+        infoLabel = new LinkLabel("<html><body style='width:300px;'>"+Language.getString("login.getTokenInfo"), owner.getLinkLabelListener());
+        add(infoLabel, gbc);
         
         JPanel permissions = new JPanel(new GridBagLayout());
         permissions.setBorder(BorderFactory.createTitledBorder(Language.getString("login.tokenPermissions")));
@@ -154,6 +157,19 @@ public class TokenGetDialog extends JDialog implements ItemListener, ActionListe
         urlField.setEnabled(true);
         setStatus("Error: "+errorMessage+"<br />"
                 + "Read the [help-guide2: help] on how to proceed.");
+    }
+    
+    /**
+     * Change the texts depending on whether the login is for an additional
+     * account or the main account.
+     * 
+     * @param accountMode true for an additional account
+     */
+    public void setAccountMode(boolean accountMode) {
+        setTitle(accountMode ? Language.getString("accounts.add.title") : "Get login data");
+        infoLabel.setText("<html><body style='width:300px;'>"
+                + Language.getString(accountMode ? "accounts.add.info" : "login.getTokenInfo"));
+        pack();
     }
     
     public void tokenReceived() {
