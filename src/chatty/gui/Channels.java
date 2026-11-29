@@ -1863,7 +1863,7 @@ public class Channels {
         
         ChangeLayoutDialog(Window parent, List<DockContent> current, DockLayout layout, boolean offerMainChange, int options) {
             super(parent);
-            setTitle("Load Layout");
+            setTitle(Language.getString("layouts.load.title"));
             setModal(true);
             setResizable(false);
             
@@ -1883,16 +1883,16 @@ public class Channels {
                 }
             }
             
-            keepCurrentChannels = new JCheckBox(String.format("Keep current channels open (%d)", currentChannelIds.size()));
+            keepCurrentChannels = new JCheckBox(Language.getString("layouts.load.keepChannels", currentChannelIds.size()));
             keepCurrentChannels.setEnabled(!currentChannelIds.isEmpty());
             
-            openLayoutChannels = new JCheckBox(String.format("Join channels in layout (%d)", layoutChannelIds.size()));
+            openLayoutChannels = new JCheckBox(Language.getString("layouts.load.joinChannels", layoutChannelIds.size()));
             openLayoutChannels.setEnabled(!layoutChannelIds.isEmpty());
             
-            changeMain = new JCheckBox("Load main window location and size");
+            changeMain = new JCheckBox(Language.getString("layouts.load.mainWindow"));
             changeMain.setEnabled(offerMainChange);
             
-            rememberSettings = new JCheckBox("Remember current selection");
+            rememberSettings = new JCheckBox(Language.getString("layouts.load.remember"));
             
             JLabel result = new JLabel();
             
@@ -1924,7 +1924,7 @@ public class Channels {
                         }
                     }
                 }
-                result.setText(String.format("Open %d channels, Close %d channels",
+                result.setText(Language.getString("layouts.load.result",
                         joinChannels.size(),
                         partChannels.size()));
             };
@@ -1949,7 +1949,7 @@ public class Channels {
             gbc = GuiUtil.makeGbc(0, 4, 2, 1, GridBagConstraints.WEST);
             optionsPanel.add(changeMain, gbc);
             
-            JButton loadLayout = new JButton("Load Layout");
+            JButton loadLayout = new JButton(Language.getString("layouts.load.title"));
             loadLayout.addActionListener(e -> {
                 load = true;
                 setVisible(false);
@@ -1965,7 +1965,7 @@ public class Channels {
             
             updateResults.run();
             
-            JButton cancel = new JButton("Cancel");
+            JButton cancel = new JButton(Language.getString("dialog.button.cancel"));
             cancel.addActionListener(e -> {
                 load = false;
                 setVisible(false);

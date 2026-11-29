@@ -3,6 +3,7 @@ package chatty.gui.components.menus;
 
 import chatty.gui.DockedDialogHelper;
 import chatty.gui.components.AutoModDialog;
+import chatty.lang.Language;
 import java.awt.event.ActionEvent;
 
 /**
@@ -16,16 +17,16 @@ public class AutoModContextMenu extends ContextMenu {
     
     public AutoModContextMenu(AutoModDialog.Item item, DockedDialogHelper dockedHelper, AutoModContextMenuListener listener) {
         if (item != null) {
-            addItem("approve", "Approve [A]").setMnemonic('A');
-            addItem("reject", "Deny [D]").setMnemonic('D');
+            addItem("approve", Language.getString("autoModCm.approve")).setMnemonic('A');
+            addItem("reject", Language.getString("autoModCm.deny")).setMnemonic('D');
             addSeparator();
-            addItem("copy", "Copy Message");
-            addItem("user", "User Info");
+            addItem("copy", Language.getString("autoModCm.copy"));
+            addItem("user", Language.getString("autoModCm.user"));
             addSeparator();
         }
-        addItem("help", "Help");
+        addItem("help", Language.getString("dialog.button.help"));
         addSeparator();
-        addItem("close", "Close [Q]").setMnemonic('Q');
+        addItem("close", Language.getString("autoModCm.close")).setMnemonic('Q');
         addSeparator();
         dockedHelper.addToContextMenu(this);
         

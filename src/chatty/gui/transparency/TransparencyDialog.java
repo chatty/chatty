@@ -5,6 +5,7 @@ import chatty.gui.GuiUtil;
 import chatty.gui.MainGui;
 import chatty.gui.components.admin.AdminDialog;
 import chatty.gui.components.settings.SettingsUtil;
+import chatty.lang.Language;
 import chatty.util.dnd.DockContent;
 import java.awt.Component;
 import java.awt.GridBagConstraints;
@@ -42,17 +43,17 @@ public class TransparencyDialog extends JDialog {
     }
 
     private final JComboBox<DockContent> selection = new JComboBox<>();
-    private final JButton toggleButton = new JButton("Toggle Transparency");
-    private final JCheckBox clickThroughNative = new JCheckBox("Click-through (Windows OS only)");
+    private final JButton toggleButton = new JButton(Language.getString("transparency.toggle"));
+    private final JCheckBox clickThroughNative = new JCheckBox(Language.getString("transparency.clickThrough"));
     private final JComboBox<Integer> colorTransparency = new JComboBox<>();
     private final JButton refreshButton = new JButton(new ImageIcon(AdminDialog.class.getResource("view-refresh.png")));
-    private final JToggleButton toggleHelpButton = new JToggleButton("Help");
+    private final JToggleButton toggleHelpButton = new JToggleButton(Language.getString("dialog.button.help"));
     private final JLabel help = new JLabel("<html><body style='width:320px;'>"+SettingsUtil.getInfo("info-transparency.html", null));
-    private final JButton setHotkeyButton = new JButton("Set hotkey");
+    private final JButton setHotkeyButton = new JButton(Language.getString("transparency.setHotkey"));
     
     private TransparencyDialog(MainGui main) {
         super(main);
-        setTitle("Transparency");
+        setTitle(Language.getString("transparency.title"));
         
         setLayout(new GridBagLayout());
         
@@ -60,7 +61,7 @@ public class TransparencyDialog extends JDialog {
             colorTransparency.addItem(i);
         }
         
-        clickThroughNative.setToolTipText("The transparent window ignores any mouse clicks.");
+        clickThroughNative.setToolTipText(Language.getString("transparency.clickThrough.tip"));
         
         GridBagConstraints gbc;
         
@@ -72,7 +73,7 @@ public class TransparencyDialog extends JDialog {
         add(toggleButton, GuiUtil.makeGbc(2, 0, 1, 1));
         add(clickThroughNative, GuiUtil.makeGbc(0, 1, 2, 1, GridBagConstraints.EAST));
         add(setHotkeyButton, GuiUtil.makeGbc(2, 1, 1, 1, GridBagConstraints.EAST));
-        add(new JLabel("Window Background Transparency (%):"), GuiUtil.makeGbc(0, 2, 2, 1, GridBagConstraints.EAST));
+        add(new JLabel(Language.getString("transparency.background")), GuiUtil.makeGbc(0, 2, 2, 1, GridBagConstraints.EAST));
         add(colorTransparency, GuiUtil.makeGbc(2, 2, 1, 1, GridBagConstraints.WEST));
         add(toggleHelpButton, GuiUtil.makeGbc(0, 10, 1, 1, GridBagConstraints.WEST));
         add(help, GuiUtil.makeGbc(0, 11, 3, 1, GridBagConstraints.WEST));

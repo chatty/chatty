@@ -1488,38 +1488,38 @@ public class MainGui extends JFrame implements Runnable {
     
     private void addLayout(String name) {
         if (StringUtil.isNullOrEmpty(name)) {
-            name = JOptionPane.showInputDialog(rootPane, "Enter name to save the current layout:");
+            name = JOptionPane.showInputDialog(rootPane, Language.getString("layouts.add.prompt"));
         }
         if (!StringUtil.isNullOrEmpty(name)) {
             boolean save = true;
             if (client.settings.mapGet("layouts", name) != null) {
-                int result = JOptionPane.showConfirmDialog(rootPane, "Layout "+name+" already exists. Overwrite?", "Add layout", JOptionPane.YES_NO_OPTION);
+                int result = JOptionPane.showConfirmDialog(rootPane, Language.getString("layouts.add.exists", name), Language.getString("layouts.add.title"), JOptionPane.YES_NO_OPTION);
                 save = result == 0;
             }
             if (save) {
                 client.settings.mapPut("layouts", name, channels.getDock().getLayout().toList());
-                printSystem("Saved current layout as "+name+".");
+                printSystem(Language.getString("layouts.saved", name));
             }
         }
         else {
-            printSystem("Invalid layout name, didn't save layout.");
+            printSystem(Language.getString("layouts.invalidNotSaved"));
         }
     }
     
     private void removeLayout(String layoutName, boolean ask) {
         boolean remove = true;
         if (ask) {
-            int result = JOptionPane.showConfirmDialog(rootPane, "Remove layout "+layoutName+"?", "Remove layout", JOptionPane.YES_NO_OPTION);
+            int result = JOptionPane.showConfirmDialog(rootPane, Language.getString("layouts.remove.confirm", layoutName), Language.getString("layouts.remove.title"), JOptionPane.YES_NO_OPTION);
             remove = result == 0;
         }
         if (!layoutName.isEmpty()) {
             if (remove) {
                 client.settings.mapRemove("layouts", layoutName);
-                printSystem("Layout "+layoutName+" removed.");
+                printSystem(Language.getString("layouts.removed", layoutName));
             }
         }
         else {
-            printSystem("Invalid layout name.");
+            printSystem(Language.getString("layouts.invalid"));
         }
     }
     
@@ -1529,7 +1529,7 @@ public class MainGui extends JFrame implements Runnable {
             channels.changeLayout(layout, options);
         }
         else {
-            printSystem("Layout not found: "+layoutName);
+            printSystem(Language.getString("layouts.notFound", layoutName));
         }
     }
     
@@ -1537,16 +1537,16 @@ public class MainGui extends JFrame implements Runnable {
         if (!StringUtil.isNullOrEmpty(layoutName)) {
             boolean save = true;
             if (ask && client.settings.mapGet("layouts", layoutName) != null) {
-                int result = JOptionPane.showConfirmDialog(rootPane, "Overwrite layout "+layoutName+"?", "Save layout", JOptionPane.YES_NO_OPTION);
+                int result = JOptionPane.showConfirmDialog(rootPane, Language.getString("layouts.overwrite.confirm", layoutName), Language.getString("layouts.overwrite.title"), JOptionPane.YES_NO_OPTION);
                 save = result == 0;
             }
             if (save) {
                 client.settings.mapPut("layouts", layoutName, channels.getDock().getLayout().toList());
-                printSystem("Saved current layout as "+layoutName+".");
+                printSystem(Language.getString("layouts.saved", layoutName));
             }
         }
         else {
-            printSystem("Invalid layout name.");
+            printSystem(Language.getString("layouts.invalid"));
         }
     }
     

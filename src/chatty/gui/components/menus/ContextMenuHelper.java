@@ -65,12 +65,12 @@ public class ContextMenuHelper {
      * @param parameters
      */
     protected static void addStreamsOptions(ContextMenu m, int numStreams, boolean join, Parameters parameters) {
-        String streamSubmenu = "Twitch Stream";
+        String streamSubmenu = Language.getString("cm.twitchStream");
         String miscSubmenu = Language.getString("channelCm.menu.misc");
         m.setSubMenuIcon(streamSubmenu, ICON_SPACING);
-        m.addItem("stream", "Normal", streamSubmenu);
-        m.addItem("streamPopout", "Popout", streamSubmenu);
-        m.addItem("streamChat", "Chat", streamSubmenu);
+        m.addItem("stream", Language.getString("cm.stream.normal"), streamSubmenu);
+        m.addItem("streamPopout", Language.getString("cm.stream.popout"), streamSubmenu);
+        m.addItem("streamChat", Language.getString("cm.stream.chat"), streamSubmenu);
         m.addSeparator(streamSubmenu);
         m.addItem("streamsMultitwitchtv", "Multitwitch.tv", streamSubmenu);
         m.addItem("streamsSpeedruntv", "Speedrun.tv", streamSubmenu);
@@ -189,12 +189,11 @@ public class ContextMenuHelper {
     public static void addIgnore(ContextMenu m, String name, String submenu, boolean whisper) {
         if (settings != null) {
             String setting = whisper ? "ignoredUsersWhisper" : "ignoredUsers";
-            String label = whisper ? "(whisper)" : "(chat)";
             String item = whisper ? "Whisper" : "";
             if (settings.listContains(setting, name)) {
-                m.addItem("unignore"+item, "Unignore "+label, submenu);
+                m.addItem("unignore"+item, Language.getString(whisper ? "userCm.unignoreWhisper" : "userCm.unignoreChat"), submenu);
             } else {
-                m.addItem("ignore"+item, "Ignore "+label, submenu);
+                m.addItem("ignore"+item, Language.getString(whisper ? "userCm.ignoreWhisper" : "userCm.ignoreChat"), submenu);
             }
         }
     }

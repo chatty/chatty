@@ -23,7 +23,7 @@ public class HistoryContextMenu extends ContextMenu {
         addRadioItem("historyRange-1", Language.getString("channelInfo.viewers.cm.timeRange.all"), RANGE_MENU, RANGE_MENU);
         addCheckboxItem("toggleVerticalZoom", Language.getString("channelInfo.viewers.cm.verticalZoom"), false);
         addSeparator();
-        addCheckboxItem("dockToggleDocked", "Dock as tab", false);
+        addCheckboxItem("dockToggleDocked", Language.getString("cm.dockAsTab"), false);
     }
     
     private String format(int hours) {

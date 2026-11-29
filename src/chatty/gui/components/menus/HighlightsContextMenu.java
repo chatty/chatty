@@ -17,8 +17,8 @@ public class HighlightsContextMenu extends ContextMenu {
     public HighlightsContextMenu(boolean isDocked, boolean autoOpen, long showLegacyValue, long channelLogoValue, long showChannelNameValue) {
         addItem("clearHighlights", Language.getString("highlightedDialog.cm.clear"));
         addSeparator();
-        addCheckboxItem("dockToggleDocked", "Dock as tab", isDocked);
-        addCheckboxItem("dockToggleAutoOpenActivity", "Open on message", autoOpen);
+        addCheckboxItem("dockToggleDocked", Language.getString("cm.dockAsTab"), isDocked);
+        addCheckboxItem("dockToggleAutoOpenActivity", Language.getString("cm.openOnMessage"), autoOpen);
         addSeparator();
         RoutingTargetContextMenu.addChannelLogoOptions(this, channelLogoValue);
         RoutingTargetContextMenu.addShowChannelNameOptions(this, showChannelNameValue);
@@ -27,10 +27,10 @@ public class HighlightsContextMenu extends ContextMenu {
     
     private void addLegacyChannelNameOptions(long showLegacyValue) {
         Map<Long, String> showLegacyOptions = new HashMap<>();
-        showLegacyOptions.put(0L, "Off");
-        showLegacyOptions.put(1L, "Show channel name on own line");
-        ContextMenuHelper.addNumericOptions(this, "Legacy Channel Name", "legacyChannelName", showLegacyValue, showLegacyOptions);
-        getItem("legacyChannelName1").setToolTipText("Show channel name as a separate line before messages every few messages");
+        showLegacyOptions.put(0L, Language.getString("settings.general.off"));
+        showLegacyOptions.put(1L, Language.getString("highlightsCm.legacyChannelName.option1"));
+        ContextMenuHelper.addNumericOptions(this, Language.getString("highlightsCm.legacyChannelName"), "legacyChannelName", showLegacyValue, showLegacyOptions);
+        getItem("legacyChannelName1").setToolTipText(Language.getString("highlightsCm.legacyChannelName.tip"));
     }
     
     @Override

@@ -33,7 +33,7 @@ public class EmoteContextMenu extends ContextMenu {
         this.emoteImage = emoteImage;
         
         if (emote.subType == Emoticon.SubType.CHEER) {
-            addItem("cheer","Cheering Emote");
+            addItem("cheer",Language.getString("emoteCm.cheer"));
         } else {
             addItem("code", StringUtil.shortenTo(emote.code, 40, 28));
             if (emote.type == Emoticon.Type.EMOJI && emote.stringId != null) {
@@ -45,8 +45,8 @@ public class EmoteContextMenu extends ContextMenu {
             }
         }
         String imageMenu = emoteImage.getSizeString();
-        addItem("emoteImage", "Source", imageMenu);
-        addItem("emoteImageLoaded", "Loaded from", imageMenu);
+        addItem("emoteImage", Language.getString("emoteCm.source"), imageMenu);
+        addItem("emoteImageLoaded", Language.getString("emoteCm.loadedFrom"), imageMenu);
         setSubMenuIcon(imageMenu, ICON_IMAGE);
         switch (emote.type) {
             case TWITCH:
@@ -62,19 +62,19 @@ public class EmoteContextMenu extends ContextMenu {
             addSeparator();
             switch (emote.type) {
                 case FFZ:
-                    addItem("ffzlink", "FrankerFaceZ Emote", ICON_WEB);
+                    addItem("ffzlink", Language.getString("emoteCm.provider", "FrankerFaceZ"), ICON_WEB);
                     break;
                 case BTTV:
-                    addItem("bttvlink", "BetterTTV Emote", ICON_WEB);
+                    addItem("bttvlink", Language.getString("emoteCm.provider", "BetterTTV"), ICON_WEB);
                     break;
                 case SEVENTV:
-                    addItem("seventvlink", "7TV Emote", ICON_WEB);
+                    addItem("seventvlink", Language.getString("emoteCm.provider", "7TV"), ICON_WEB);
                     break;
                 case CUSTOM:
-                    addItem("", "Custom Emote");
+                    addItem("", Language.getString("emoteCm.custom"));
                     break;
                 case CUSTOM2:
-                    addItem("", "Local Emote");
+                    addItem("", Language.getString("emoteCm.local"));
                     break;
                 case EMOJI:
                     addItem("", "Emoji");
@@ -87,7 +87,7 @@ public class EmoteContextMenu extends ContextMenu {
             // Info
             if (emote.subType == Emoticon.SubType.EVENT) {
                 for (String info : emote.getInfos()) {
-                    addItem("", "Featured " + info);
+                    addItem("", Language.getString("emoteCm.featured", info));
                 }
             } else {
                 for (String info : emote.getInfos()) {
@@ -126,10 +126,10 @@ public class EmoteContextMenu extends ContextMenu {
         
         if (emoteManager.canAddCustomLocal(emote)) {
             if (!emoteManager.isCustomLocal(emote)) {
-                addItem("addCustomLocalEmote", "Add local emote");
+                addItem("addCustomLocalEmote", Language.getString("emoteCm.addLocal"));
             }
             else {
-                addItem("removeCustomLocalEmote", "Remove local emote");
+                addItem("removeCustomLocalEmote", Language.getString("emoteCm.removeLocal"));
             }
         }
 
@@ -153,7 +153,7 @@ public class EmoteContextMenu extends ContextMenu {
     private void addStreamSubmenu(Emoticon emote) {
         if (emote.hasStreamSet() && Helper.isValidStream(emote.getStream())) {
             String subMenu = emote.getStream();
-            addItem("stream", "Twitch Stream", subMenu);
+            addItem("stream", Language.getString("cm.twitchStream"), subMenu);
             addItem("join", Language.getString("userCm.join", emote.getStream()), subMenu);
             addSeparator(subMenu);
             addItem("showChannelEmotes", Language.getString("emoteCm.showEmotes"), subMenu);

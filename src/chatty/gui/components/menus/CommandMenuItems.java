@@ -2,6 +2,7 @@
 package chatty.gui.components.menus;
 
 import chatty.Helper;
+import chatty.lang.Language;
 import chatty.util.commands.CustomCommand;
 import chatty.util.commands.CustomCommands;
 import chatty.util.commands.Parameters;
@@ -205,7 +206,7 @@ public class CommandMenuItems {
         return makeItem(label, command, currentSubmenu, pos, key, restrictions, lineNumber);
     }
     
-    public static final String CUSTOM_COMMANDS_SUBMENU = "More..";
+    public static final String CUSTOM_COMMANDS_SUBMENU = Language.getString("cm.more");
     
     private static final Pattern PATTERN_COMPACT = Pattern.compile(
             "(\\|)|(?:(?:([0-9]+)([smhd]?)|/?/?([^\\[{,\\s]+))(?:\\{(\\d+)\\})?(?:\\[([^,\\s]+)\\])?)");

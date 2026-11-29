@@ -6,6 +6,7 @@ import chatty.Room;
 import chatty.gui.Channels;
 import chatty.gui.components.Channel;
 import chatty.gui.components.settings.TabSettings;
+import chatty.lang.Language;
 import chatty.util.StringUtil;
 import chatty.util.commands.Parameters;
 import chatty.util.dnd.DockContent;
@@ -36,19 +37,20 @@ public class TabContextMenu extends ContextMenu {
         //--------------------------
         // Popout
         //--------------------------
-        addItem("popoutChannel", "Popout "+content.getTitle());
-        addItem("popoutChannelWindow", "Popout as Window");
+        addItem("popoutChannel", Language.getString("tabCm.popout", content.getTitle()));
+        addItem("popoutChannelWindow", Language.getString("tabCm.popoutWindow"));
         addSeparator();
         
         //--------------------------
         // Close Tabs
         //--------------------------
-        addItem("closeChannel", "Close");
+        addItem("closeChannel", Language.getString("dialog.button.close"));
         
-        String closeTabsMenu = "This tab pane";
-        String closeAllMenu = "All tabs";
+        String closeTabsMenu = Language.getString("tabCm.thisPane");
+        String closeAllMenu = Language.getString("tabCm.allTabs");
+        String closeMenuName = Language.getString("tabCm.closeTabs");
         
-        JMenu closeMenu = new JMenu("Close Tabs");
+        JMenu closeMenu = new JMenu(closeMenuName);
         JMenu closeMenuThis = new JMenu(closeTabsMenu);
         JMenu closeMenuAll = new JMenu(closeAllMenu);
         
@@ -56,34 +58,35 @@ public class TabContextMenu extends ContextMenu {
         registerSubmenu(closeMenuThis);
         registerSubmenu(closeMenuAll);
         
-        addNumItem("closeAllTabsButCurrent", "Except current", closeTabsMenu, closeInfo);
-        addNumItem("closeAllTabsToLeft", "To left of current", closeTabsMenu, closeInfo);
-        addNumItem("closeAllTabsToRight", "To right of current", closeTabsMenu, closeInfo);
+        addNumItem("closeAllTabsButCurrent", Language.getString("tabCm.exceptCurrent"), closeTabsMenu, closeInfo);
+        addNumItem("closeAllTabsToLeft", Language.getString("tabCm.toLeft"), closeTabsMenu, closeInfo);
+        addNumItem("closeAllTabsToRight", Language.getString("tabCm.toRight"), closeTabsMenu, closeInfo);
         addSeparator(closeTabsMenu);
-        addNumItem("closeAllTabsOffline", "Offline channels", closeTabsMenu, closeInfo);
+        addNumItem("closeAllTabsOffline", Language.getString("tabCm.offline"), closeTabsMenu, closeInfo);
         addSeparator(closeTabsMenu);
-        addNumItem("closeAllTabs", "All", closeTabsMenu, closeInfo);
+        addNumItem("closeAllTabs", Language.getString("tabCm.all"), closeTabsMenu, closeInfo);
         
-        addNumItem("closeAllTabs2ButCurrent", "Except current", closeAllMenu, closeInfo);
+        addNumItem("closeAllTabs2ButCurrent", Language.getString("tabCm.exceptCurrent"), closeAllMenu, closeInfo);
         addSeparator(closeAllMenu);
-        addNumItem("closeAllTabs2Offline", "Offline channels", closeAllMenu, closeInfo);
+        addNumItem("closeAllTabs2Offline", Language.getString("tabCm.offline"), closeAllMenu, closeInfo);
         addSeparator(closeAllMenu);
-        addNumItem("closeAllTabs2", "All", closeAllMenu, closeInfo);
+        addNumItem("closeAllTabs2", Language.getString("tabCm.all"), closeAllMenu, closeInfo);
         
         closeMenu.add(closeMenuThis);
         closeMenu.add(closeMenuAll);
         
-        addCheckboxItem("tabsCloseSameType", "Same tab type only", "Close Tabs", settings.getBoolean("closeTabsSameType"));
-        getItem("tabsCloseSameType").setToolTipText("Only close tabs of the same type you opened this menu for (currently "+typeLabel+")");
+        addCheckboxItem("tabsCloseSameType", Language.getString("tabCm.sameType"), closeMenuName, settings.getBoolean("closeTabsSameType"));
+        getItem("tabsCloseSameType").setToolTipText(Language.getString("tabCm.sameType.tip", typeLabel));
         
         add(closeMenu);
         
         //--------------------------
         // Order
         //--------------------------
-        String customOrderMenuName = "This tab";
+        String customOrderMenuName = Language.getString("tabCm.thisTab");
         String customOrderMenuName2 = typeLabel;
-        JMenu orderMenu = new JMenu("Order");
+        String orderMenuName = Language.getString("tabCm.order");
+        JMenu orderMenu = new JMenu(orderMenuName);
         JMenu customOrderMenu = new JMenu(customOrderMenuName);
         JMenu customOrderMenu2 = new JMenu(customOrderMenuName2);
         registerSubmenu(orderMenu);
@@ -91,10 +94,10 @@ public class TabContextMenu extends ContextMenu {
         registerSubmenu(customOrderMenu2);
         orderMenu.add(customOrderMenu);
         orderMenu.add(customOrderMenu2);
-        addCheckboxItem("tabsAutoSort", "Resort on changes", "Order", settings.getBoolean("tabsAutoSort"));
-        getItem("tabsAutoSort").setToolTipText("Automatically resort tabs when changing tab order settings");
+        addCheckboxItem("tabsAutoSort", Language.getString("tabCm.resortOnChanges"), orderMenuName, settings.getBoolean("tabsAutoSort"));
+        getItem("tabsAutoSort").setToolTipText(Language.getString("tabCm.resortOnChanges.tip"));
         orderMenu.addSeparator();
-        addItem("tabsSort", "Resort all tabs", "Order");
+        addItem("tabsSort", Language.getString("tabCm.resortAll"), orderMenuName);
         
         Map<Long, List<String>> posIds = Channels.getTabPosIds(settings);
         addPosItems(posIds, Channels.getTabPos(settings, content.getId()), customOrderMenuName, "tabsPosTab");
@@ -118,13 +121,13 @@ public class TabContextMenu extends ContextMenu {
             String title = String.valueOf(i);
             switch ((int)i) {
                 case -10:
-                    title += " (further in front)";
+                    title += " "+Language.getString("tabCm.pos.front");
                     break;
                 case 0:
-                    title += " (Default)";
+                    title += " "+Language.getString("tabCm.pos.default");
                     break;
                 case 10:
-                    title += " (further in back)";
+                    title += " "+Language.getString("tabCm.pos.back");
                     break;
             }
             if (i != 0 && posIds.containsKey(i)) {

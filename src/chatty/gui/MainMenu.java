@@ -44,13 +44,13 @@ public class MainMenu extends JMenuBar {
     
     private final JMenu main = new JMenu(Language.getString("menubar.menu.main"));
     protected final JMenu view = new JMenu(Language.getString("menubar.menu.view"));
-    protected final JMenu customTabsMenu = new JMenu("Custom Tabs");
+    protected final JMenu customTabsMenu = new JMenu(Language.getString("menubar.menu.customTabs"));
     protected final JMenu channels = new JMenu(Language.getString("menubar.menu.channels"));
     private final JMenu srl = new JMenu(Language.getString("menubar.menu.srl"));
     protected final JMenu srlStreams = new JMenu("Races with..");
     private final JMenu extra = new JMenu(Language.getString("menubar.menu.extra"));
     private final JMenu help = new JMenu(Language.getString("menubar.menu.help"));
-    protected final JMenu layoutsMenu = new JMenu("Layouts");
+    protected final JMenu layoutsMenu = new JMenu(Language.getString("menubar.menu.layouts"));
     
     private final JMenuItem highlights;
     private final JMenuItem ignored;
@@ -178,29 +178,29 @@ public class MainMenu extends JMenuBar {
         addItem(extra,"dialog.moderationLog");
         addItem(extra,"dialog.autoModDialog");
         extra.addSeparator();
-        JMenu streamChat = new JMenu("Stream Chat");
+        JMenu streamChat = new JMenu(Language.getString("menubar.menu.streamChat"));
         addItem(streamChat,"dialog.streamchat");
-        addCheckboxItem(streamChat, "streamChatResizable", "Resizable");
+        addCheckboxItem(streamChat, "streamChatResizable", Language.getString("menubar.setting.streamChatResizable"));
         extra.add(streamChat);
         
-        JMenu streamHighlights = new JMenu("Stream Highlights");
+        JMenu streamHighlights = new JMenu(Language.getString("menubar.menu.streamHighlights"));
         streamHighlights.setMnemonic(KeyEvent.VK_H);
-        addItem(streamHighlights, "stream.addhighlight", "Add Stream Highlight");
-        addItem(streamHighlights, "openStreamHighlights", "Open Stream Highlights");
+        addItem(streamHighlights, "stream.addhighlight", Language.getString("menubar.stream.addhighlight"));
+        addItem(streamHighlights, "openStreamHighlights", Language.getString("menubar.stream.openHighlights"));
         extra.add(streamHighlights);
         
         extra.addSeparator();
-        addItem(extra,"transparency","Transparency");
+        addItem(extra,"transparency",Language.getString("menubar.dialog.transparency"));
         
         extra.addSeparator();
-        JMenu debugOptions = new JMenu("Options");
-        addCheckboxItem(debugOptions,"globalHotkeysEnabled","Global Hotkeys");
+        JMenu debugOptions = new JMenu(Language.getString("menubar.menu.options"));
+        addCheckboxItem(debugOptions,"globalHotkeysEnabled",Language.getString("menubar.setting.globalHotkeysEnabled"));
         extra.add(debugOptions);
         if (Chatty.DEBUG) {
             addItem(extra,"unhandledException", "Unhandled Exception");
             addItem(extra,"errorTest", "Error Test");
         }
-        addItem(extra,"debug","Debug window");
+        addItem(extra,"debug",Language.getString("menubar.dialog.debug"));
         
         // Maybe add own submenu later when more functions are available
 //        extra.addSeparator();
@@ -212,7 +212,7 @@ public class MainMenu extends JMenuBar {
         // Help
         //------
         addItem(help,"website",Language.getString("menubar.action.openWebsite"));
-        JMenuItem helpItem = addItem(help,"about","About/Help", KeyEvent.VK_H);
+        JMenuItem helpItem = addItem(help,"about",Language.getString("menubar.about"), KeyEvent.VK_H);
         helpItem.setAccelerator(KeyStroke.getKeyStroke("F1"));
         setIcon(helpItem, "help-browser.png");
         help.addSeparator();
@@ -410,21 +410,21 @@ public class MainMenu extends JMenuBar {
         if (!layouts.isEmpty()) {
             for (Map.Entry<String, DockLayout> entry : layouts.entrySet()) {
                 JMenu submenu = new JMenu(entry.getKey());
-                addItem(submenu, "layouts.load."+entry.getKey(), "Load").setToolTipText("Load this layout (you'll still have the chance to cancel loading)");
+                addItem(submenu, "layouts.load."+entry.getKey(), Language.getString("menubar.layouts.load")).setToolTipText(Language.getString("menubar.layouts.load.tip"));
                 submenu.addSeparator();
-                addItem(submenu, "layouts.remove."+entry.getKey(), "Remove");
-                addItem(submenu, "layouts.save."+entry.getKey(), "Overwrite").setToolTipText("");
+                addItem(submenu, "layouts.remove."+entry.getKey(), Language.getString("dialog.button.remove"));
+                addItem(submenu, "layouts.save."+entry.getKey(), Language.getString("menubar.layouts.overwrite")).setToolTipText("");
                 layoutsMenu.add(submenu);
             }
             layoutsMenu.addSeparator();
         }
-        addItem(layoutsMenu, "layouts.add", "Add");
+        addItem(layoutsMenu, "layouts.add", Language.getString("menubar.layouts.add"));
     }
     
     public void updateCustomTabs(List<RoutingTargetInfo> infos) {
         customTabsMenu.removeAll();
         if (infos.isEmpty()) {
-            addItem(customTabsMenu, "", "No custom tabs").setEnabled(false);
+            addItem(customTabsMenu, "", Language.getString("menubar.customTabs.none")).setEnabled(false);
         }
         else {
             for (RoutingTargetInfo info : infos) {

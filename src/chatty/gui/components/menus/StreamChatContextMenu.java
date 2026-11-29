@@ -35,16 +35,16 @@ public class StreamChatContextMenu extends ContextMenu {
         
         Collections.sort(channels);
         for (String chan : channels) {
-            addCheckboxItem("toggleChannel."+chan, chan, "Enabled Channels", enabledChannels.contains(chan));
+            addCheckboxItem("toggleChannel."+chan, chan, Language.getString("streamChatCm.enabledChannels"), enabledChannels.contains(chan));
         }
         
-        final String logoSubmenu = "Channel Logos";
+        final String logoSubmenu = Language.getString("streamChatCm.channelLogos");
         int defaultSize = Integer.parseInt(client.settings.getStringDefault(LOGO_SETTING));
         int currentSize = Integer.parseInt(client.settings.getString(LOGO_SETTING));
         for (int i=30;i>10;i -= 2) {
             String action = "logoSize"+i;
             if (i == defaultSize) {
-                addRadioItem(action, i+"px (default)", logoSubmenu, logoSubmenu);
+                addRadioItem(action, Language.getString("streamChatCm.logoSizeDefault", String.valueOf(i)), logoSubmenu, logoSubmenu);
             }
             else {
                 addRadioItem(action, i+"px", logoSubmenu, logoSubmenu);
@@ -54,13 +54,13 @@ public class StreamChatContextMenu extends ContextMenu {
             }
         }
         addSeparator(logoSubmenu);
-        addRadioItem("logoOff", "Off", logoSubmenu, logoSubmenu);
+        addRadioItem("logoOff", Language.getString("settings.general.off"), logoSubmenu, logoSubmenu);
         if (currentSize == 0) {
             getItem("logoOff").setSelected(true);
         }
         
         addSeparator();
-        addCheckboxItem("dockToggleDocked", "Dock as tab", isDocked);
+        addCheckboxItem("dockToggleDocked", Language.getString("cm.dockAsTab"), isDocked);
     }
     
     private static void addChans(List<String> chans, Collection<String> add) {
