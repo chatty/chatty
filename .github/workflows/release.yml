@@ -1,0 +1,56 @@
+# Builds the release zips and publishes them as a GitHub release.
+#
+# Runs when a tag like "v0.29-tw" is pushed, or manually for an existing tag.
+# The version in the file names comes from Chatty.VERSION in src/chatty/Chatty.java.
+# Release notes are taken from .github/release-notes/<tag>.md if it exists.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release (e.g. v0.29-tw)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # Gradle 8.2.1 runs on Java 17, which also provides jpackage for the
+      # Windows standalone version (bundles a Java runtime)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build release zips
+        shell: pwsh
+        run: ./gradlew.bat release windowsZip "-PjpackagePath=$env:JAVA_HOME\bin\jpackage.exe" --no-daemon
+
+      - name: List release files
+        shell: bash
+        run: ls -l build/releases
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/${TAG}.md"
+          if [ -f "$notes" ]; then
+            gh release create "$TAG" build/releases/*.zip --verify-tag --title "Chatty $TAG" --notes-file "$notes"
+          else
+            gh release create "$TAG" build/releases/*.zip --verify-tag --title "Chatty $TAG" --generate-notes
+          fi
