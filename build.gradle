@@ -305,6 +305,8 @@ task innosetupStandalone(type: Exec, group: 'build') {
                 into 'runtime/lib/fonts/fallback'
             }
             from 'assets-bundle/readme-bundle.txt'
+            // For SetupIconFile (setup/_common.iss-part), as in the innosetup task
+            from 'assets-bundle/Chatty.ico'
             into("${innosetupDir2}/pack")
         }
         def command = [innosetupPath, "/Q", "${innosetupDir2}\\setup.iss"]
