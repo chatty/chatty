@@ -196,7 +196,7 @@ public class TableEditor<T> extends JPanel {
         configureButton(remove, "list-remove.png", BUTTON_REMOVE_TIP);
         configureButton(moveUp, "go-up.png", BUTTON_UP_TIP);
         configureButton(moveDown, "go-down.png", BUTTON_DOWN_TIP);
-        configureButton(refresh, "view-refresh.png", "Refresh data");
+        configureButton(refresh, "view-refresh.png", Language.getString("settings.tableEditor.refresh"));
         configureButton(editAll, "edit-all.png", Language.getString("settings.listSelector.button.editAll.tip"));
         
         // Layout
@@ -213,7 +213,7 @@ public class TableEditor<T> extends JPanel {
         if (sortingMode == SORTING_MODE_SORTED) {
             gbc = makeGbc(0, 8, 1, 1);
             gbc.insets = new Insets(0,2,0,1);
-            JLabel filterInputLabel = new JLabel("Filter: ");
+            JLabel filterInputLabel = new JLabel(Language.getString("settings.tableEditor.filter"));
             filterInputLabel.setLabelFor(filterInput);
             add(filterInputLabel, gbc);
             
@@ -569,9 +569,11 @@ public class TableEditor<T> extends JPanel {
         if (result != null) {
             // Check if the resulting entry is already in the table.
             if (data.contains(result)) {
-                String[] options = new String[]{"Don't save", "Edit again"};
-                int r = JOptionPane.showOptionDialog(this, "Another item with the same name"
-                        + " is already in the list.", "Duplicate item", 
+                String[] options = new String[]{
+                    Language.getString("settings.tableEditor.duplicate.dontSave"),
+                    Language.getString("settings.tableEditor.duplicate.editAgain")};
+                int r = JOptionPane.showOptionDialog(this, Language.getString("settings.tableEditor.duplicate.info"),
+                        Language.getString("settings.tableEditor.duplicate.title"),
                         JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, null);
                 if (r == 1) {
                     addItem(result);
@@ -642,9 +644,11 @@ public class TableEditor<T> extends JPanel {
             // the one being edited, which means it would be a duplicate.
             int present = data.indexOf(result);
             if (present != -1 && present != modelIndex) {
-                String[] options = new String[]{"Don't save", "Edit again"};
-                int r = JOptionPane.showOptionDialog(this, "Another item with the same name"
-                        + " is already in the list.", "Duplicate item", 
+                String[] options = new String[]{
+                    Language.getString("settings.tableEditor.duplicate.dontSave"),
+                    Language.getString("settings.tableEditor.duplicate.editAgain")};
+                int r = JOptionPane.showOptionDialog(this, Language.getString("settings.tableEditor.duplicate.info"),
+                        Language.getString("settings.tableEditor.duplicate.title"),
                         JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, "Replace");
                 if (r == 1) {
                     editItem(modelIndex, result);
@@ -753,7 +757,7 @@ public class TableEditor<T> extends JPanel {
                 data.setData(changedEntries);
             }
             else {
-                JOptionPane.showMessageDialog(this, "Input invalid, no entries changed");
+                JOptionPane.showMessageDialog(this, Language.getString("settings.tableEditor.editAllInvalid"));
             }
         }
     }

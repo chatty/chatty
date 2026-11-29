@@ -22,7 +22,7 @@ import javax.swing.JPanel;
  */
 public class HistorySettings extends SettingsPanel implements ActionListener {
 
-    private final JButton clearHistory = new JButton("Clear history");
+    private final JButton clearHistory = new JButton(Language.getString("settings.history.clear"));
     private final SettingsDialog d;
     //private final JButton removeOld = new JButton("Remove old entries");
 
@@ -30,19 +30,19 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
         this.d = d;
 
         // History group
-        JPanel main = addTitledPanel("Channel History (shown in the Favorites/History Dialog)", 0);
+        JPanel main = addTitledPanel(Language.getString("settings.section.channelHistory"), 0);
 
         GridBagConstraints gbc;
 
         gbc = d.makeGbc(0, 0, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
-        main.add(d.addSimpleBooleanSetting("saveChannelHistory", "Enable History", "If enabled, automatically add joined channels to the history"), gbc);
+        main.add(d.addSimpleBooleanSetting("saveChannelHistory"), gbc);
 
         JPanel days = new JPanel();
         ((FlowLayout)days.getLayout()).setVgap(0);
-        days.add(d.addSimpleBooleanSetting("historyClear", "Only keep channels joined in the last ", ""));
+        days.add(d.addSimpleBooleanSetting("historyClear"));
         days.add(d.addSimpleLongSetting("channelHistoryKeepDays", 3, true));
-        days.add(new JLabel("days"));
+        days.add(new JLabel(Language.getString("settings.history.days")));
 
         gbc = d.makeGbc(0, 2, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
@@ -52,9 +52,7 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
         gbc = d.makeGbc(0, 3, 1, 1);
         gbc.insets = new Insets(5, 20, 10, 5);
         main.add(new JLabel("<html><body style='width: 280px'>"
-                + "Expired entries (defined as per the setting above) "
-                + "are automatically deleted from the history "
-                + "when you start Chatty."), gbc);
+                + Language.getString("settings.history.expiredInfo")), gbc);
 
         gbc = d.makeGbc(0, 4, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
@@ -62,20 +60,17 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
 
         clearHistory.addActionListener(this);
 
-        JPanel presets = addTitledPanel("Status Presets (shown in the Presets in the Admin Dialog)", 1);
+        JPanel presets = addTitledPanel(Language.getString("settings.section.statusHistory"), 1);
 
         gbc = d.makeGbc(0, 0, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
-        presets.add(d.addSimpleBooleanSetting("saveStatusHistory", "Enable History",
-                "If enabled, automatically add used status (title/game) to the history"), gbc);
+        presets.add(d.addSimpleBooleanSetting("saveStatusHistory"), gbc);
 
         JPanel daysPresets = new JPanel();
         ((FlowLayout)daysPresets.getLayout()).setVgap(0);
-        daysPresets.add(d.addSimpleBooleanSetting("statusHistoryClear",
-                "Only keep entries used in the last ",
-                "Whether to remove old status history entries."));
+        daysPresets.add(d.addSimpleBooleanSetting("statusHistoryClear"));
         daysPresets.add(d.addSimpleLongSetting("statusHistoryKeepDays", 3, true));
-        daysPresets.add(new JLabel("days"));
+        daysPresets.add(new JLabel(Language.getString("settings.history.days")));
 
         gbc = d.makeGbc(0, 2, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
@@ -83,17 +78,14 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
         presets.add(daysPresets, gbc);
         
         
-        JPanel externalHistory = addTitledPanel("History Service", 2);
+        JPanel externalHistory = addTitledPanel(Language.getString("settings.section.historyService"), 2);
 
         externalHistory.add(new LinkLabel(SettingConstants.HTML_PREFIX
-                + "Chatty uses the [url:https://recent-messages.robotty.de recent-messages.robotty.de] API "
-                + "to get messages of the last 24 hours when joining a channel.",
+                + Language.getString("settings.historyService.info"),
                 d.getLinkLabelListener()),
                             SettingsDialog.makeGbc(0, 0, 2, 1, GridBagConstraints.NORTH));
 
-        JCheckBox historyServiceEnabled = d.addSimpleBooleanSetting("historyServiceEnabled",
-                                                      "Enable History Service",
-                                                      "Use an external service to get the channel history");
+        JCheckBox historyServiceEnabled = d.addSimpleBooleanSetting("historyServiceEnabled");
         externalHistory.add(historyServiceEnabled,
                             SettingsDialog.makeGbc(0, 1, 2, 1, GridBagConstraints.WEST));
         
@@ -103,9 +95,8 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
                                                                70, 80, 90, 100);
         SettingsUtil.addStandardSetting(externalHistory, "historyServiceLimit", 2, historyServiceLimit, true);
 
-        String matchOptionsTip = "Using the matching prefix \"config:historic2\" will allow "
-                + "the match even for features that are disabled here, while \"config:historic\" does the same but will restrict the match to history messages only.";
-        JLabel matchOptionsLabel = new JLabel("Allow for history messages:");
+        String matchOptionsTip = Language.getString("settings.historyService.matchOptions.tip");
+        JLabel matchOptionsLabel = new JLabel(Language.getString("settings.historyService.matchOptions"));
         matchOptionsLabel.setToolTipText(SettingsUtil.addTooltipLinebreaks(matchOptionsTip));
         externalHistory.add(matchOptionsLabel,
                             SettingsDialog.makeGbcSub2(0, 3, 2, 1, GridBagConstraints.WEST));
@@ -114,17 +105,17 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
         matchOptions.add(d.addSimpleBooleanSetting("historyMessageHighlight", Language.getString("settings.page.highlight"), matchOptionsTip));
         matchOptions.add(d.addSimpleBooleanSetting("historyMessageIgnore", Language.getString("settings.page.ignore"), matchOptionsTip));
         matchOptions.add(d.addSimpleBooleanSetting("historyMessageMsgColors", Language.getString("settings.page.msgColors"), matchOptionsTip));
-        matchOptions.add(d.addSimpleBooleanSetting("historyMessageRouting", "Routing", matchOptionsTip));
+        matchOptions.add(d.addSimpleBooleanSetting("historyMessageRouting", Language.getString("settings.historyService.routing"), matchOptionsTip));
         matchOptions.add(d.addSimpleBooleanSetting("historyMessageNotifications", Language.getString("settings.page.notifications"), matchOptionsTip));
         
         externalHistory.add(matchOptions,
                             SettingsDialog.makeGbcSub2(0, 4, 2, 1, GridBagConstraints.WEST));
         
-        externalHistory.add(new JLabel("Excluded channels:"),
+        externalHistory.add(new JLabel(Language.getString("settings.historyService.excluded")),
                             SettingsDialog.makeGbcSub2(0, 5, 2, 1, GridBagConstraints.WEST));
         
         ListSelector excludedChannels = d.addListSetting("historyServiceExcluded",
-                                                        "Channel to be excluded from history",
+                                                        Language.getString("settings.listType.historyExcluded"),
                                                         250, 200,
                                                         false, true);
         final ChannelFormatter formatter = new ChannelFormatter();
@@ -138,8 +129,8 @@ public class HistorySettings extends SettingsPanel implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == clearHistory) {
             int result = JOptionPane.showConfirmDialog(this,
-                    "Do you want to delete all history entries?",
-                    "Clear history",
+                    Language.getString("settings.history.clearConfirm"),
+                    Language.getString("settings.history.clear"),
                     JOptionPane.YES_NO_OPTION,
                     JOptionPane.QUESTION_MESSAGE);
             

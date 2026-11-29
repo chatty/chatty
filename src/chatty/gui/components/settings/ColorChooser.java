@@ -62,7 +62,7 @@ public class ColorChooser extends JDialog {
     public ColorChooser(JDialog parent) {
         super(parent);
         setModal(true);
-        setTitle("Choose color");
+        setTitle(Language.getString("settings.colorChooser.chooseTitle"));
         setLayout(new GridBagLayout());
         setResizable(false);
         
@@ -212,7 +212,7 @@ public class ColorChooser extends JDialog {
     static class MyPreview extends JLabel {
         
         MyPreview() {
-            super("Preview Text", CENTER);
+            super(Language.getString("settings.colorChooser.previewText"), CENTER);
             setPreferredSize(new Dimension(400,50));
             
             // Set opaque so the background is rendered

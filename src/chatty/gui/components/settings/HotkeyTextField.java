@@ -48,7 +48,7 @@ public class HotkeyTextField extends JPanel implements StringSetting {
         //--------
         // Button
         //--------
-        JButton setButton = new JButton("Set");
+        JButton setButton = new JButton(Language.getString("settings.hotkeys.key.set"));
         setButton.addActionListener(e -> {
             KeyStroke keyStroke = HotkeyDialog.getKeyStroke();
             if (keyStroke != null) {
@@ -62,7 +62,7 @@ public class HotkeyTextField extends JPanel implements StringSetting {
         GuiUtil.matchHeight(setButton, textField);
         setButton.setToolTipText(Language.getString("settings.hotkeys.key.button.set"));
         
-        JButton resetButton = new JButton("Remove");
+        JButton resetButton = new JButton(Language.getString("dialog.button.remove"));
         resetButton.addActionListener(e -> {
             setHotkey(null);
         });

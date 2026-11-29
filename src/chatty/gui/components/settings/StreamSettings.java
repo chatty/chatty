@@ -69,11 +69,8 @@ public class StreamSettings extends SettingsPanel {
                     streamInfo.setOffline();
                     streamInfo.setOffline();
                     String offlineStream = command.replace(params);
-                    GuiUtil.showNonModalMessage(parent, "Example",
-                            String.format("Triggered by chat command:<br />%s<br /><br />"
-                                    + "Triggered by local command:<br />%s<br /><br />"
-                                    + "Without comment, no marker:<br />%s<br /><br />"
-                                    + "Offline stream, no marker:<br />%s",
+                    GuiUtil.showNonModalMessage(parent, Language.getString("settings.general.example"),
+                            Language.getString("settings.streamHighlights.example",
                                     Helper.htmlspecialchars_encode(chatCommand),
                                     Helper.htmlspecialchars_encode(localCommand),
                                     Helper.htmlspecialchars_encode(withoutComment),
@@ -138,10 +135,10 @@ public class StreamSettings extends SettingsPanel {
                 d.makeGbc(1, 4, 1, 1, GridBagConstraints.WEST));
         
         Map<String, String> presets = new LinkedHashMap<>();
-        presets.put("", "Nobody");
-        presets.put("status:bm", "Moderators");
-        presets.put("status:bmv", "Moderators/VIPs");
-        presets.put("status:bmvs", "Moderators/VIPs/Subscribers");
+        presets.put("", Language.getString("settings.streamHighlights.access.nobody"));
+        presets.put("status:bm", Language.getString("settings.streamHighlights.access.mods"));
+        presets.put("status:bmv", Language.getString("settings.streamHighlights.access.modsVips"));
+        presets.put("status:bmvs", Language.getString("settings.streamHighlights.access.modsVipsSubs"));
         commandPanel.add(new JLabel(Language.getString("settings.streamHighlights.match")),
                 d.makeGbc(0, 5, 1, 1, GridBagConstraints.WEST));
         commandPanel.add(d.addComboStringSetting("streamHighlightMatch", 20, false, presets),

@@ -4,6 +4,7 @@ package chatty.util.hotkeys;
 import chatty.Chatty;
 import chatty.Logging;
 import chatty.gui.MainGui;
+import chatty.lang.Language;
 import chatty.util.StringUtil;
 import chatty.util.hotkeys.Hotkey.Type;
 import chatty.util.settings.Settings;
@@ -181,7 +182,9 @@ public class HotkeyManager {
     public Map<String, String> getActionsMap() {
         Map<String, String> map = new LinkedHashMap<>();
         for (HotkeyAction action : actions.values()) {
-            map.put(action.id, action.label);
+            // Localized label if available (registered label as fallback)
+            String label = Language.getStringNull("hotkey.action."+action.id);
+            map.put(action.id, label != null ? label : action.label);
         }
         return map;
     }
@@ -190,7 +193,8 @@ public class HotkeyManager {
         Map<String, String> map = new HashMap<>();
         for (HotkeyAction action : actions.values()) {
             if (!StringUtil.isNullOrEmpty(action.description)) {
-                map.put(action.id, action.description);
+                String description = Language.getStringNull("hotkey.action."+action.id+".tip");
+                map.put(action.id, description != null ? description : action.description);
             }
         }
         return map;

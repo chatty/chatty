@@ -21,8 +21,7 @@ import javax.swing.JPanel;
 public class MsgColorSettings extends SettingsPanel {
     
     private static final String INFO_TEXT = "<html><body>"
-            + "Customize message colors based on Highlighting rules. "
-            + "[help:Message_Colors More information..]";
+            + Language.getString("settings.msgColors.info");
     
     private final ItemColorEditor<MsgColorItem> data;
     
@@ -85,14 +84,12 @@ public class MsgColorSettings extends SettingsPanel {
 
             @Override
             public String getEditorTitle() {
-                return "Edit all entries";
+                return Language.getString("settings.general.editAllEntries");
             }
 
             @Override
             public String getEditorHelp() {
-                return "Each line must contain:<br />"
-                        + "<code>[foreground],[1/0],[background],[1/0],[match]</code><br />"
-                        + "(<code>1</code> to enable foreground/background)";
+                return Language.getString("settings.msgColors.editAllHelp");
             }
         });
         data.setPreferredSize(new Dimension(1,150));

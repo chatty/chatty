@@ -48,7 +48,7 @@ public class RoutingTargetContextMenu extends ContextMenu {
     
     public static void addChannelLogoOptions(ContextMenu menu, long channelLogoValue) {
         addNumericOptions(menu,
-                          Language.getString("settings.label.routingTargets.channelLogo").replace(":", ""),
+                          Language.getString("settings.label.routingTargets.channelLogo").replaceAll("[:：]", ""),
                           "logoSize",
                           channelLogoValue,
                           RoutingSettingsTable.makeChannelLogoValues());
@@ -56,7 +56,7 @@ public class RoutingTargetContextMenu extends ContextMenu {
     
     public static void addShowChannelNameOptions(ContextMenu menu, long showChannelName) {
         addNumericOptions(menu,
-                          Language.getString("settings.label.routingTargets.showChannelName").replace(":", ""),
+                          Language.getString("settings.label.routingTargets.showChannelName").replaceAll("[:：]", ""),
                           "showChannelName",
                           showChannelName,
                           RoutingSettingsTable.makeChannelNameValues());

@@ -90,7 +90,7 @@ public class CompletionSettings extends SettingsPanel {
         //-------------------
         CustomCompletionEntries customCompletionDialog = new CustomCompletionEntries(d);
         
-        JButton editCustomCompletion = new JButton("Edit Custom Completion Items");
+        JButton editCustomCompletion = new JButton(Language.getString("settings.customCompletion.button"));
         GuiUtil.smallButtonInsets(editCustomCompletion);
         editCustomCompletion.addActionListener(e -> {
             customCompletionDialog.show(d);
@@ -180,7 +180,9 @@ public class CompletionSettings extends SettingsPanel {
         
         public CustomCompletionEntries(JDialog owner) {
             this.owner = owner;
-            this.editor = d.addStringMapSetting("customCompletion", 270, 180, "Key", "Value");
+            this.editor = d.addStringMapSetting("customCompletion", 270, 180,
+                    Language.getString("settings.customCompletion.column.key"),
+                    Language.getString("settings.customCompletion.column.value"));
             this.editor.setKeyFilter("[^\\w]");
         }
         
@@ -194,26 +196,16 @@ public class CompletionSettings extends SettingsPanel {
             private Dialog() {
                 super(owner);
 
-                setTitle("Custom Completion Items");
+                setTitle(Language.getString("settings.customCompletion.title"));
                 setDefaultCloseOperation(HIDE_ON_CLOSE);
 
                 add(new JLabel("<html><body style='width:300px;padding:7px 7px 10px 7px;'>"
-                        + "Use <kbd>TAB</kbd> to complete '.Key' (prefixed "
-                        + "with a dot) to 'Value'.<br />"
-                        + "<br />"
-                        + "Example: Add <code>chatty</code> as Key and <code>http://chatty.github.io</code>"
-                        + " as Value, then <code>.chatty</code> completes to <code>http://chatty.github.io</code>. "
-                        + "<br /><br />You have to enter the key exactly, so for example just <code>chat</code> won't find <code>chatty</code>.<br />"
-                        + "<br />"
-                        + "If you have selected 'Custom Completion' for the "
-                        + "<kbd>TAB</kbd> or <kbd>Shift-Tab</kbd> setting then you "
-                        + "can also use that to perform the completion without the "
-                        + "dot in front."
+                        + Language.getString("settings.customCompletion.info")
                 ), BorderLayout.NORTH);
                 
                 add(editor, BorderLayout.CENTER);
 
-                JButton close = new JButton("Close");
+                JButton close = new JButton(Language.getString("dialog.button.close"));
                 close.addActionListener(e -> setVisible(false));
                 add(close, BorderLayout.SOUTH);
 

@@ -49,7 +49,7 @@ public class TextToSpeechSettings extends SettingsPanel {
         GuiUtil.installEscapeCloseOperation(voiceSelection);
         d.addMapSetting("ttsVoice", voiceSelection);
         
-        JButton selectVoiceButton = new JButton("Select Voice");
+        JButton selectVoiceButton = new JButton(Language.getString("settings.tts.selectVoice"));
         selectVoiceButton.addActionListener(e -> {
             voiceSelection.showDialog();
         });
@@ -106,7 +106,7 @@ public class TextToSpeechSettings extends SettingsPanel {
         }
         BatchAction.queue(this, 1000, true, true, () -> {
                       TextToSpeech tts = TextToSpeech.get(d.settings);
-                      tts.speak("This is a test message",
+                      tts.speak(Language.getString("settings.tts.testMessage"),
                                 (String) voiceSelection.getSettingValue().get(tts.getProviderId()),
                                 volumeSlider.getSettingValue().intValue(),
                                 rateSlider.getSettingValue().intValue(),
@@ -125,7 +125,7 @@ public class TextToSpeechSettings extends SettingsPanel {
         public VoiceSelection(SettingsDialog d) {
             super(d);
             setModal(true);
-            setTitle("Available Voices");
+            setTitle(Language.getString("settings.tts.voices.title"));
             listData = new DefaultListModel<>();
             list = new JList<>(listData);
             list.addListSelectionListener(l -> ttsTest());

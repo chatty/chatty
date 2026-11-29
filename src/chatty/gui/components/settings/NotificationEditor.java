@@ -118,12 +118,12 @@ class NotificationEditor extends TableEditor<Notification> {
     static {
         typeNames = new LinkedHashMap<>();
         for (Notification.Type s : Notification.Type.values()) {
-            typeNames.put(s, s.label);
+            typeNames.put(s, s.getLabel());
         }
         
         status = new LinkedHashMap<>();
         for (Notification.State s : Notification.State.values()) {
-            status.put(s, s.label);
+            status.put(s, s.getLabel());
         }
     }
     
@@ -189,17 +189,19 @@ class NotificationEditor extends TableEditor<Notification> {
             
             // Text
             String text = "";
+            boolean off = false;
             switch (column) {
                 case 0:
                     String channel = n.hasChannels() ? " (" + n.serializeChannels() + ")" : "";
                     String matcher = n.hasMatcher() ? "&nbsp;" + n.getMatcherString() : "";
                     text = String.format("%s%s\n%s",
-                                         n.type.label,
+                                         n.type.getLabel(),
                                          channel,
                                          matcher);
                     break;
                 case 1:
                     text = String.format("%s", n.getDesktopState());
+                    off = n.desktopState == State.OFF;
                     break;
                 case 2:
                     String cooldown = "";
@@ -208,25 +210,28 @@ class NotificationEditor extends TableEditor<Notification> {
                                              formatCooldown(n.soundCooldown),
                                              formatCooldown(n.soundInactiveCooldown));
                     }
+                    off = n.soundState == State.OFF;
                     text = String.format("%s\n%s %s",
                                              n.getSoundState(),
                                              cooldown,
                                              n.soundFile == null || n.soundState == State.OFF ? "" : n.soundFile);
                     break;
                 case 3:
+                    off = n.messageState == State.OFF;
                     text = String.format("%s%s\n%s",
                                          n.messageOverrideDefault ? "[!] " : "",
                                          n.getMessageState(),
                                          n.messageState == State.OFF ? "" : n.messageTarget);
                     break;
                 case 4:
+                    off = n.ttsState == State.OFF;
                     text = String.format("%s\n%s",
-                                         n.ttsState.label,
+                                         n.ttsState.getLabel(),
                                          n.ttsFormat == null || n.ttsState == State.OFF ? "" : n.ttsFormat.getRaw());
                     break;
             }
             
-            if (text.startsWith("Off")) {
+            if (off) {
                 setForeground(Color.GRAY);
             }
             
@@ -252,13 +257,11 @@ class NotificationEditor extends TableEditor<Notification> {
     private static class MyItemEditor implements ItemEditor<Notification> {
         
         private static final String MATCHER_HELP = "<html><body width='300px'>"
-                + "The Matcher allows you to match on the text of the "
-                + "notification. You can use the same format as for the "
-                + "[help-settings:Highlight Highlights] list, although some "
-                + "prefixes may have no effect.<br /><br />";
+                + Language.getString("settings.notifications.matcherHelp")
+                + "<br /><br />";
         
         private static final String TTS_FORMAT_HELP = "<html><body width='300px'>"
-                + "Format for the spoken message. Possible parameters: $(title), $(message), $(stream), where available $(nick)"
+                + Language.getString("settings.notifications.ttsFormatHelp")
                 + "<br /><br />";
         
         private static final int VOLUME_MIN = 0;
@@ -267,8 +270,8 @@ class NotificationEditor extends TableEditor<Notification> {
         // Organization
         private final JDialog dialog;
         private final JTabbedPane tabs = new JTabbedPane();
-        private final JButton okButton = new JButton("Save");
-        private final JButton cancelButton = new JButton("Cancel");
+        private final JButton okButton = new JButton(Language.getString("dialog.button.save"));
+        private final JButton cancelButton = new JButton(Language.getString("dialog.button.cancel"));
         
         // Settings
         private final JPanel options;
@@ -361,7 +364,7 @@ class NotificationEditor extends TableEditor<Notification> {
             optionsAssoc = new HashMap<>();
             
             channels = new SimpleStringSetting(20, true, DataFormatter.TRIM);
-            matcher = new EditorStringSetting(dialog, "Match Notification Text", 20, () -> {
+            matcher = new EditorStringSetting(dialog, Language.getString("settings.notifications.matcherTitle"), 20, () -> {
                 HighlighterTester matcherEditor = new HighlighterTester(dialog, false, "notification");
                 matcherEditor.setAllowEmpty(true);
                 return matcherEditor;
@@ -403,7 +406,7 @@ class NotificationEditor extends TableEditor<Notification> {
             colorTemplates.addPreset("Violet", new String[]{"White", "BlueViolet"}); // TODO: Other Chatty icon
             colorTemplates.init();
             
-            testColors = new JButton("Test Colors");
+            testColors = new JButton(Language.getString("settings.notifications.testColors"));
             testColors.addActionListener(e -> {
                 testNotification();
             });
@@ -448,9 +451,8 @@ class NotificationEditor extends TableEditor<Notification> {
                         params2.put("title", "[Info] #testchannel");
                         params2.put("message", "An example info message");
 
-                        GuiUtil.showNonModalMessage(parent, "Example",
-                                                    String.format("Triggered by chat message:<br />%s<br /><br />"
-                                                            + "Triggered by info message:<br />%s",
+                        GuiUtil.showNonModalMessage(parent, Language.getString("settings.general.example"),
+                                                    Language.getString("settings.notifications.example",
                                                                   Helper.htmlspecialchars_encode(command.replace(params)),
                                                                   Helper.htmlspecialchars_encode(command.replace(params2))),
                                                     JOptionPane.INFORMATION_MESSAGE, true);
@@ -459,7 +461,7 @@ class NotificationEditor extends TableEditor<Notification> {
                 }
             };
             
-            ttsFormat = new EditorStringSetting(dialog, "Text to Speech Message Format", 20, true, false, TTS_FORMAT_HELP, tester);
+            ttsFormat = new EditorStringSetting(dialog, Language.getString("settings.notifications.ttsFormatTitle"), 20, true, false, TTS_FORMAT_HELP, tester);
 
             GridBagConstraints gbc;
 
@@ -473,7 +475,7 @@ class NotificationEditor extends TableEditor<Notification> {
             //-----------------------
             // Notification Settings
             //-----------------------
-            JLabel desktopStateLabel = new JLabel("Status:");
+            JLabel desktopStateLabel = new JLabel(Language.getString("settings.notifications.status"));
             desktopStateLabel.setLabelFor(desktopState);
             gbc = GuiUtil.makeGbc(0, 1, 1, 1, GridBagConstraints.EAST);
             desktop.add(desktopStateLabel, gbc);
@@ -497,7 +499,7 @@ class NotificationEditor extends TableEditor<Notification> {
             //----------------
             // Sound Settings
             //----------------
-            JLabel soundStateLabel = new JLabel("Status:");
+            JLabel soundStateLabel = new JLabel(Language.getString("settings.notifications.status"));
             soundStateLabel.setLabelFor(soundState);
             gbc = GuiUtil.makeGbc(0, 1, 1, 1);
             sound.add(soundStateLabel, gbc);
@@ -511,7 +513,7 @@ class NotificationEditor extends TableEditor<Notification> {
             SettingsUtil.addLabeledComponent(sound, "settings.notifications.soundCooldown", 0, 4, 1, EAST, soundCooldown);
             SettingsUtil.addLabeledComponent(sound, "settings.notifications.soundPassiveCooldown", 2, 4, 1, EAST, soundInactiveCooldown);
             
-            playSound = new JButton("Test Sound");
+            playSound = new JButton(Language.getString("settings.notifications.testSound"));
             playSound.addActionListener(new ActionListener() {
 
                 @Override
@@ -523,7 +525,7 @@ class NotificationEditor extends TableEditor<Notification> {
                             Sound.play(soundsPath.resolve(file), volume, "test", -1);
                         }
                     } catch (Exception ex) {
-                        GuiUtil.showNonModalMessage(dialog, "Error Playing Sound",
+                        GuiUtil.showNonModalMessage(dialog, Language.getString("settings.sounds.playError"),
                                 ex.toString(),
                                 JOptionPane.ERROR_MESSAGE);
                     }
@@ -535,7 +537,7 @@ class NotificationEditor extends TableEditor<Notification> {
             //------------------
             // Message Settings
             //------------------
-            JLabel messageStateLabel = new JLabel("Status:");
+            JLabel messageStateLabel = new JLabel(Language.getString("settings.notifications.status"));
             messageStateLabel.setLabelFor(messageState);
             gbc = GuiUtil.makeGbc(0, 1, 1, 1);
             message.add(messageStateLabel, gbc);
@@ -557,7 +559,7 @@ class NotificationEditor extends TableEditor<Notification> {
             //--------------
             // TTS Settings
             //--------------
-            JLabel ttsStateLabel = new JLabel("Status:");
+            JLabel ttsStateLabel = new JLabel(Language.getString("settings.notifications.status"));
             ttsStateLabel.setLabelFor(ttsState);
             gbc = GuiUtil.makeGbc(0, 0, 1, 1);
             tts.add(ttsStateLabel, gbc);
@@ -708,9 +710,9 @@ class NotificationEditor extends TableEditor<Notification> {
         @Override
         public Notification showEditor(Notification preset, Component c, boolean edit, int column) {
             if (edit) {
-                dialog.setTitle("Edit notification/sound");
+                dialog.setTitle(Language.getString("settings.notifications.editTitle"));
             } else {
-                dialog.setTitle("Add notification/sound");
+                dialog.setTitle(Language.getString("settings.notifications.addTitle"));
             }
             if (preset != null) {
                 current = preset;
@@ -820,7 +822,7 @@ class NotificationEditor extends TableEditor<Notification> {
         
         public void setSoundFiles(Path path, String[] names) {
             soundFile.removeAllItems();
-            soundFile.add((String)null, "<None>");
+            soundFile.add((String)null, Language.getString("settings.notifications.noSound"));
             for (String name : names) {
                 soundFile.add(name);
             }
@@ -828,8 +830,8 @@ class NotificationEditor extends TableEditor<Notification> {
         }
         
         private void testNotification() {
-            NotificationWindow w = new NotificationWindow("[Test] "+type.getSettingValue().label+" Colors",
-                    "Nice color you got there, would be a shame if it was to be used for a notification.",
+            NotificationWindow w = new NotificationWindow(Language.getString("settings.notifications.testColorsTitle", type.getSettingValue().getLabel()),
+                    Language.getString("settings.notifications.testColorsMessage"),
                     foregroundColor.getSettingValueAsColor(),
                     backgroundColor.getSettingValueAsColor(),
                     null);

@@ -3,6 +3,7 @@ package chatty.gui.components.settings;
 
 import chatty.gui.GuiUtil;
 import chatty.gui.IgnoredMessages;
+import chatty.lang.Language;
 import chatty.util.StringUtil;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -33,7 +34,7 @@ public class IgnoreSettings extends SettingsPanel {
         ignoredUsers = new IgnoredUsers(d);
         HighlightBlacklist blacklist = new HighlightBlacklist(d, "ignore", "ignoreBlacklist");
         
-        JPanel base = addTitledPanel("Ignore Messages", 0, true);
+        JPanel base = addTitledPanel(Language.getString("settings.section.ignoreMessages"), 0, true);
         
         GridBagConstraints gbc;
         
@@ -48,18 +49,15 @@ public class IgnoreSettings extends SettingsPanel {
         
         gbc = d.makeGbc(2, 1, 1, 1, GridBagConstraints.EAST);
         gbc.weightx = 1;
-        base.add(new JLabel("Ignore Hints:"),
+        base.add(new JLabel(Language.getString("settings.ignore.hints")),
                 gbc);
         
-        final JCheckBox ignoreShowNotDialog = d.addSimpleBooleanSetting(
-                "ignoreShowNotDialog",
-                "Only show if ignored messages dialog is not open",
-                "");
+        final JCheckBox ignoreShowNotDialog = d.addSimpleBooleanSetting("ignoreShowNotDialog");
         
         HashMap<Long, String> modeDef = new HashMap<>();
-        modeDef.put((long)IgnoredMessages.MODE_HIDE, "Hide");
-        modeDef.put((long)IgnoredMessages.MODE_COUNT, "Show count");
-        modeDef.put((long)IgnoredMessages.MODE_COMPACT, "Show names");
+        modeDef.put((long)IgnoredMessages.MODE_HIDE, Language.getString("settings.ignore.mode.hide"));
+        modeDef.put((long)IgnoredMessages.MODE_COUNT, Language.getString("settings.ignore.mode.count"));
+        modeDef.put((long)IgnoredMessages.MODE_COMPACT, Language.getString("settings.ignore.mode.names"));
         final ComboLongSetting mode = new ComboLongSetting(modeDef);
         mode.addActionListener(new ActionListener() {
 
@@ -86,10 +84,7 @@ public class IgnoreSettings extends SettingsPanel {
         
         gbc = d.makeGbc(0, 1, 2, 1, GridBagConstraints.EAST);
         gbc.insets = new Insets(0,12,2,5);
-        JCheckBox ignoreOwnText = d.addSimpleBooleanSetting(
-                "ignoreOwnText",
-                "Check own text for ignoring",
-                "If enabled, allows messages you wrote yourself to be ignored as well. Good for testing.");
+        JCheckBox ignoreOwnText = d.addSimpleBooleanSetting("ignoreOwnText");
         base.add(ignoreOwnText, gbc);
         
         //----------
@@ -101,7 +96,7 @@ public class IgnoreSettings extends SettingsPanel {
         gbc.fill = GridBagConstraints.BOTH;
         gbc.weighty = 1;
         gbc.weightx = 1;
-        items = d.addListSetting("ignore", "Ignore", 390, 160, true, true);
+        items = d.addListSetting("ignore", Language.getString("settings.listType.ignore"), 390, 160, true, true);
         items.setInfo(HighlightSettings.getMatchingHelp("ignore"));
         items.setInfoLinkLabelListener(d.getLinkLabelListener());
         items.setEditor(() -> {
@@ -121,7 +116,7 @@ public class IgnoreSettings extends SettingsPanel {
         // Footer
         //-------
         
-        JButton ignoredUsersButton = new JButton("Ignored Users");
+        JButton ignoredUsersButton = new JButton(Language.getString("settings.ignoredUsers.title"));
         GuiUtil.smallButtonInsets(ignoredUsersButton);
         ignoredUsersButton.addActionListener(new ActionListener() {
 
@@ -136,7 +131,7 @@ public class IgnoreSettings extends SettingsPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         base.add(ignoredUsersButton, gbc);
         
-        JButton blacklistButton = new JButton("Ignore Blacklist");
+        JButton blacklistButton = new JButton(Language.getString("settings.blacklist.ignore.title"));
         GuiUtil.smallButtonInsets(blacklistButton);
         blacklistButton.addActionListener(e -> {
             blacklist.show(this);
@@ -164,11 +159,9 @@ public class IgnoreSettings extends SettingsPanel {
 
         public IgnoredUsers(SettingsDialog d) {
             this.d = d;
-            ignoredChat = d.addListSetting("ignoredUsers", "Ignored User", 180, 250, false, true);
-            ignoredWhispers = d.addListSetting("ignoredUsersWhisper", "Ignored User (Whisper)", 180, 250, false, true);
-            hideIgnoredUsers = d.addSimpleBooleanSetting("ignoredUsersHideInGUI",
-                    "Hide 'Ignored in chat' users from the userlist/joins/parts",
-                    "This only applies to users that are not already on the userlist when you ignore them");
+            ignoredChat = d.addListSetting("ignoredUsers", Language.getString("settings.listType.ignoredUser"), 180, 250, false, true);
+            ignoredWhispers = d.addListSetting("ignoredUsersWhisper", Language.getString("settings.listType.ignoredUserWhisper"), 180, 250, false, true);
+            hideIgnoredUsers = d.addSimpleBooleanSetting("ignoredUsersHideInGUI");
         }
 
         @Override
@@ -190,16 +183,16 @@ public class IgnoreSettings extends SettingsPanel {
                 super(d);
 
                 setDefaultCloseOperation(HIDE_ON_CLOSE);
-                setTitle("Ignored Users");
+                setTitle(Language.getString("settings.ignoredUsers.title"));
                 setLayout(new GridBagLayout());
 
                 GridBagConstraints gbc;
 
                 gbc = d.makeGbc(0, 0, 1, 1);
-                add(new JLabel("Ignored in chat"), gbc);
+                add(new JLabel(Language.getString("settings.ignoredUsers.chat")), gbc);
 
                 gbc = d.makeGbc(1, 0, 1, 1);
-                add(new JLabel("Ignored for whispers"), gbc);
+                add(new JLabel(Language.getString("settings.ignoredUsers.whisper")), gbc);
 
                 gbc = d.makeGbc(0, 1, 1, 1);
                 gbc.fill = GridBagConstraints.BOTH;
@@ -216,14 +209,13 @@ public class IgnoreSettings extends SettingsPanel {
                 add(ignoredWhispers, gbc);
 
                 gbc = d.makeGbc(0, 2, 2, 1);
-                add(new JLabel("<html><body style='width:260px;'>These lists are "
-                        + "independant from the main ignore list, so the users are "
-                        + "ignored even if the Ignore system is disabled."), gbc);
+                add(new JLabel("<html><body style='width:260px;'>"
+                        + Language.getString("settings.ignoredUsers.info")), gbc);
 
                 gbc = d.makeGbc(0, 3, 2, 1);
                 add(hideIgnoredUsers, gbc);
 
-                JButton closeButton = new JButton("Close");
+                JButton closeButton = new JButton(Language.getString("dialog.button.close"));
                 closeButton.addActionListener(new ActionListener() {
 
                     @Override

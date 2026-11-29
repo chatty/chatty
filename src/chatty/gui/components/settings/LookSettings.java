@@ -28,7 +28,7 @@ public class LookSettings extends SettingsPanel {
     protected LookSettings(SettingsDialog d) {
 
         JPanel lafSettingsPanel = addTitledPanel(Language.getString("settings.section.lookandfeel"), 1);
-        JPanel optionsPanel = addTitledPanel("Additional Options", 2);
+        JPanel optionsPanel = addTitledPanel(Language.getString("settings.section.lafOptions"), 2);
         JPanel previewPanel = addTitledPanel(Language.getString("settings.section.preview"), 3);
         
         GridBagConstraints gbc;
@@ -38,14 +38,14 @@ public class LookSettings extends SettingsPanel {
         //=============
         
         Map<String, String> lafDef = new LinkedHashMap<>();
-        lafDef.put("default", "Default");
-        lafDef.put("system", "System");
-        lafDef.put("flatdark", "Flat Dark");
-        lafDef.put("flatlight", "Flat Light");
-        lafDef.put("hifiCustom", "HiFi Custom (Dark)");
-        lafDef.put("hifi2", "HiFi Soft (Dark)");
-        lafDef.put("hifi", "HiFi (Dark)");
-        lafDef.put("noire", "Noire (Dark)");
+        lafDef.put("default", Language.getString("settings.string.laf.option.default"));
+        lafDef.put("system", Language.getString("settings.string.laf.option.system"));
+        lafDef.put("flatdark", Language.getString("settings.string.laf.option.flatdark"));
+        lafDef.put("flatlight", Language.getString("settings.string.laf.option.flatlight"));
+        lafDef.put("hifiCustom", Language.getString("settings.string.laf.option.hifiCustom"));
+        lafDef.put("hifi2", Language.getString("settings.string.laf.option.hifi2"));
+        lafDef.put("hifi", Language.getString("settings.string.laf.option.hifi"));
+        lafDef.put("noire", Language.getString("settings.string.laf.option.noire"));
         lafDef.put("mint", "Mint");
         lafDef.put("graphite", "Graphite");
         lafDef.put("aero", "Aero");
@@ -68,7 +68,7 @@ public class LookSettings extends SettingsPanel {
         ComboStringSetting theme = new ComboStringSetting(themeDef);
         d.addStringSetting("lafTheme", theme);
         
-        JButton lafPreviewButton = new JButton("Preview");
+        JButton lafPreviewButton = new JButton(Language.getString("settings.laf.button.preview"));
         lafPreviewButton.addActionListener(e -> {
             LaFChanger.changeLookAndFeel(LaFSettings.fromSettingsDialog(d, d.settings), this);
             d.lafPreviewed = true;
@@ -114,7 +114,7 @@ public class LookSettings extends SettingsPanel {
         Map<Long, String> fontScaleOptions = new LinkedHashMap<>();
         fontScaleOptions.put((long)80, "0.8");
         fontScaleOptions.put((long)90, "0.9");
-        fontScaleOptions.put((long)100, "Default");
+        fontScaleOptions.put((long)100, Language.getString("status.default"));
         fontScaleOptions.put((long)110, "1.1");
         fontScaleOptions.put((long)120, "1.2");
         fontScaleOptions.put((long)130, "1.3");
@@ -178,7 +178,7 @@ public class LookSettings extends SettingsPanel {
         SettingsUtil.addStandardSetting(flatOptions, "lafFlatStyledWindow", 0, styledWindow);
         JCheckBox embeddedMenu = d.addSimpleBooleanSetting("lafFlatEmbeddedMenu");
         SettingsUtil.addStandardSubSetting(flatOptions, "lafFlatEmbeddedMenu", 1, embeddedMenu);
-        EditorStringSetting flatProperties = d.addEditorStringSetting("lafFlatProperties", 10, true, "Custom Flat Look&Feel properties:", true,
+        EditorStringSetting flatProperties = d.addEditorStringSetting("lafFlatProperties", 10, true, Language.getString("settings.laf.flatPropertiesEditor"), true,
                 SettingConstants.HTML_PREFIX+SettingsUtil.getInfo("info-flatProperties.html", null));
         flatProperties.setLinkLabelListener(d.getLinkLabelListener());
         SettingsUtil.addStandardSetting(flatOptions, "lafFlatProperties", 3, flatProperties);
@@ -221,9 +221,9 @@ public class LookSettings extends SettingsPanel {
         // Add tabs
         //--------------------------
         JTabbedPane optionsTabs = new JTabbedPane();
-        optionsTabs.addTab("General", SettingsUtil.topAlign(generalOptions, 20));
+        optionsTabs.addTab(Language.getString("settings.laf.tab.general"), SettingsUtil.topAlign(generalOptions, 20));
         optionsTabs.addTab("Flat", SettingsUtil.topAlign(flatOptions, 20));
-        optionsTabs.addTab("HiFi Custom", SettingsUtil.topAlign(hifiCustomOptions, 20));
+        optionsTabs.addTab(Language.getString("settings.laf.tab.hifiCustom"), SettingsUtil.topAlign(hifiCustomOptions, 20));
         optionsTabs.addTab("MacOS", SettingsUtil.topAlign(macOptions, 20));
         gbc = d.makeGbc(0, 0, 1, 1, GridBagConstraints.WEST);
         gbc.weightx = 1;
@@ -244,20 +244,20 @@ public class LookSettings extends SettingsPanel {
         String text = SettingConstants.HTML_PREFIX;
         String selected = setting.getSettingValue();
         if (selected.equals("default")) {
-            text += "The classic cross-platform Java look.";
+            text += Language.getString("settings.laf.info.default");
         }
         else if (selected.equals("system")) {
-            text += "This Look&Feel differs depending what OS you are using.";
+            text += Language.getString("settings.laf.info.system");
         }
         else if (selected.startsWith("flat")) {
-            text += "Minimalistic. Customize further below.";
+            text += Language.getString("settings.laf.info.flat");
         }
         else {
-            text += "No window snapping (unless you enable using the native window, see [help-laf:native-window help]). ";
+            text += Language.getString("settings.laf.info.other") + " ";
             if (selected.equals("hifiCustom")) {
-                text += "Allows some basic customization here. ";
+                text += Language.getString("settings.laf.info.hifiCustom") + " ";
             }
-            text += "More properties [help-laf:custom can be set] manually.";
+            text += Language.getString("settings.laf.info.moreProperties");
         }
         label.setText(text);
     }

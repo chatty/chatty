@@ -59,7 +59,7 @@ public class DialogComboSetting extends JPanel implements StringSetting {
 
     private void change(Window parent) {
         JDialog dialog = new JDialog(parent);
-        dialog.setTitle("Change value");
+        dialog.setTitle(Language.getString("settings.dialogCombo.title"));
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         dialog.setModal(true);
         dialog.setLayout(new GridBagLayout());

@@ -66,13 +66,13 @@ public class BackupManager extends JDialog {
                     case 0:
                         return info.getFile().toString();
                     case 1:
-                        return String.format("%d bytes",
-                                info.getSize());
+                        return Language.getString("settings.backup.bytes",
+                                String.valueOf(info.getSize()));
                     case 2:
-                        return String.format("Modified: %s",
+                        return Language.getString("settings.backup.modified",
                                 DateTime.formatFullDatetime(info.getModifiedTime()));
                     case 3:
-                        return String.format("Backup Created: %s",
+                        return Language.getString("settings.backup.created",
                                 DateTime.formatFullDatetime(info.getCreated()));
                     case 4:
                         return info.getInfo();
@@ -110,7 +110,7 @@ public class BackupManager extends JDialog {
         tableScroll.setPreferredSize(new Dimension(table.getPreferredSize().width, 200));
         add(tableScroll, gbc);
         
-        openDirButton = new JButton("Open Backup Directory");
+        openDirButton = new JButton(Language.getString("settings.backup.openDir"));
         openDirButton.addActionListener(e -> {
             MiscUtil.openFile(fileManager.getBackupPath().toFile(), this);
         });
@@ -119,14 +119,14 @@ public class BackupManager extends JDialog {
         gbc.anchor = GridBagConstraints.WEST;
         add(openDirButton, gbc);
         
-        deleteButton = new JButton("Delete Selected Backup");
+        deleteButton = new JButton(Language.getString("settings.backup.delete"));
         deleteButton.addActionListener(e -> {
             deleteBackup();
         });
         gbc = GuiUtil.makeGbc(2, 2, 1, 1);
         add(deleteButton, gbc);
         
-        loadButton = new JButton("Load Selected Backup");
+        loadButton = new JButton(Language.getString("settings.backup.load"));
         loadButton.addActionListener(e -> {
             loadBackup();
         });
@@ -149,8 +149,8 @@ public class BackupManager extends JDialog {
         loadButton.setEnabled(selected != null);
         deleteButton.setEnabled(selected != null);
         if (selected != null) {
-            infoText.setText(String.format("The following file will be copied when loading the backup:\n[From]\n %s\n[To]\n %s",
-                    selected.getFile(), selected.getSettings().path));
+            infoText.setText(Language.getString("settings.backup.loadInfo",
+                    String.valueOf(selected.getFile()), String.valueOf(selected.getSettings().path)));
         }
     }
     
@@ -168,15 +168,15 @@ public class BackupManager extends JDialog {
             try {
                 int selectedRow = table.getSelectedRow();
                 Files.delete(selected.getFile());
-                infoText.setText(String.format("Deleted %s",
-                        selected.getFile()));
+                infoText.setText(Language.getString("settings.backup.deleted",
+                        String.valueOf(selected.getFile())));
                 refreshList();
                 // List data is reset, so set selection again
                 table.getSelectionModel().setSelectionInterval(0,
                         selectedRow < table.getRowCount() ? selectedRow : table.getRowCount() - 1);
             }
             catch (IOException ex) {
-                infoText.setText("Error deleting backup: "+ex);
+                infoText.setText(Language.getString("settings.backup.deleteError", String.valueOf(ex)));
             }
         }
     }
@@ -186,11 +186,11 @@ public class BackupManager extends JDialog {
         if (selected != null) {
             try {
                 fileManager.loadBackup(selected);
-                infoText.setText(String.format("[Copied]\n %s\n[To]\n %s\nYou may restart Chatty now or load another backup.",
-                        selected.getFile(), selected.getSettings().path));
+                infoText.setText(Language.getString("settings.backup.loaded",
+                        String.valueOf(selected.getFile()), String.valueOf(selected.getSettings().path)));
             }
             catch (IOException ex) {
-                infoText.setText("Error loading backup: "+ex);
+                infoText.setText(Language.getString("settings.backup.loadError", String.valueOf(ex)));
             }
         }
     }
@@ -200,7 +200,7 @@ public class BackupManager extends JDialog {
             data.setData(fileManager.getBackupFileInfo().getList());
         }
         catch (IOException ex) {
-            infoText.setText("Error loading list: "+ex);
+            infoText.setText(Language.getString("settings.backup.listError", String.valueOf(ex)));
         }
     }
     
@@ -213,7 +213,12 @@ public class BackupManager extends JDialog {
     
     private static class MyTableModel extends AbstractTableModel {
         
-        private final String[] COLUMNS = {"Filename", "Size", "Modified", "Created", "Info"};
+        private final String[] COLUMNS = {
+            Language.getString("settings.backup.column.file"),
+            Language.getString("settings.backup.column.size"),
+            Language.getString("settings.backup.column.modified"),
+            Language.getString("settings.backup.column.created"),
+            Language.getString("settings.backup.column.info")};
         
         private final List<FileInfo> data = new ArrayList<>();
         

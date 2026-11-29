@@ -30,7 +30,7 @@ public class UsercolorCorrectionPreview extends JDialog {
     public UsercolorCorrectionPreview(Window parent, Color background) {
         super(parent);
         
-        setTitle("Usercolor Correction Preview");
+        setTitle(Language.getString("settings.usercolors.correctionPreview"));
         
         boolean darkBg = ColorCorrection.isDarkColor(background);
         
@@ -72,7 +72,7 @@ public class UsercolorCorrectionPreview extends JDialog {
                 Color correctedColor = ColorCorrector.get(type).correctColor(color, background);
                 String label = HtmlColors.getColorString(correctedColor);
                 if (correctedColor.equals(color)) {
-                    label = "Unchanged";
+                    label = Language.getString("settings.usercolors.unchanged");
                 }
                 main.add(createLabel(label, correctedColor),
                         GuiUtil.makeGbc(column, row, 1, 1));

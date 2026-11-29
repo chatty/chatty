@@ -34,7 +34,7 @@ public class UsercolorSettings extends SettingsPanel {
     public UsercolorSettings(SettingsDialog d) {
         super(true);
         
-        JPanel customPanel = addTitledPanel("Custom Usercolors", 0, true);
+        JPanel customPanel = addTitledPanel(Language.getString("settings.section.customUsercolors"), 0, true);
         JPanel otherPanel = addTitledPanel(Language.getString("settings.section.usercolorsOther"), 1);
         
         GridBagConstraints gbc;
@@ -44,8 +44,7 @@ public class UsercolorSettings extends SettingsPanel {
         //===================
         gbc = d.makeGbc(0, 0, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
-        JCheckBox usercolorsEnabled = d.addSimpleBooleanSetting("customUsercolors",
-                "Enable custom usercolors", "");
+        JCheckBox usercolorsEnabled = d.addSimpleBooleanSetting("customUsercolors");
         customPanel.add(usercolorsEnabled, gbc);
 
         data = new ItemColorEditor<>(d,
@@ -76,7 +75,7 @@ public class UsercolorSettings extends SettingsPanel {
         otherPanel.add(d.addComboStringSetting("nickColorCorrection", false, colorCorrectionTypes),
                 d.makeGbc(1, 0, 1, 1));
         
-        JButton colorCorrectionPreview = new JButton("Preview");
+        JButton colorCorrectionPreview = new JButton(Language.getString("settings.usercolors.button.preview"));
         colorCorrectionPreview.addActionListener(e -> {
             new UsercolorCorrectionPreview(d, defaultBackgroundColor);
         });

@@ -2,6 +2,7 @@
 package chatty.gui.components.settings;
 
 import chatty.gui.GuiUtil;
+import chatty.lang.Language;
 import chatty.util.hotkeys.Hotkey;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
@@ -31,21 +32,19 @@ public class HotkeySettings extends SettingsPanel {
         
         this.d = d;
         
-        JPanel main = addTitledPanel("Hotkeys", 0, true);
+        JPanel main = addTitledPanel(Language.getString("settings.page.hotkeys"), 0, true);
         
         GridBagConstraints gbc;
         
         gbc = d.makeGbc(0, 1, 1, 1);
         gbc.anchor = GridBagConstraints.WEST;
-        main.add(d.addSimpleBooleanSetting("globalHotkeysEnabled",
-                "Enable global hotkeys",
-                "Enable or disable currently defined global hotkeys"), gbc);
+        main.add(d.addSimpleBooleanSetting("globalHotkeysEnabled"), gbc);
         
         // Use same localized formatting for keys as in the table
-        JButton addTabSwitchKeys = new JButton(String.format("<html><body>Add <kbd>%s</kbd> to <kbd>%s</kbd> for switching tabs",
+        JButton addTabSwitchKeys = new JButton("<html><body>"+Language.getString("settings.hotkeys.addTabSwitch",
                 Hotkey.keyStrokeToText(KeyStroke.getKeyStroke("ctrl 1")),
                 Hotkey.keyStrokeToText(KeyStroke.getKeyStroke("ctrl 9"))));
-        addTabSwitchKeys.setToolTipText("Add hotkeys to directly switch to a tab index in the active tab pane");
+        addTabSwitchKeys.setToolTipText(Language.getString("settings.hotkeys.addTabSwitch.tip"));
         GuiUtil.smallButtonInsets(addTabSwitchKeys);
         gbc = d.makeGbc(1, 1, 1, 1);
         gbc.insets = new Insets(5, 5, 5, 30);
@@ -55,7 +54,7 @@ public class HotkeySettings extends SettingsPanel {
         data = new HotkeyEditor(d, item -> {
             if (item.type == Hotkey.Type.GLOBAL
                     && !d.getBooleanSettingValue("globalHotkeysEnabled")) {
-                JOptionPane.showMessageDialog(d, "You have added a global hotkey, but global hotkeys are currently disabled (see setting at bottom).");
+                JOptionPane.showMessageDialog(d, Language.getString("settings.hotkeys.globalDisabled"));
             }
         }, new TableEditor.TableEditorListener<Hotkey>() {
             @Override

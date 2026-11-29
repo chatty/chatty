@@ -118,11 +118,11 @@ public class EmoteSettings extends SettingsPanel {
         //--------------------------
         // WebP
         //--------------------------
-        JLabel webpTest = new JLabel("WebP not supported.");
+        JLabel webpTest = new JLabel(Language.getString("settings.emoticons.webpNotSupported"));
         main.add(webpTest,
                 SettingsDialog.makeGbc(2, 9, 3, 1, GridBagConstraints.WEST));
         WebPUtil.runIfWebPAvailable(() -> {
-            webpTest.setText("WebP is supported.");
+            webpTest.setText(Language.getString("settings.emoticons.webpSupported"));
         });
         
         main.add(
@@ -132,7 +132,7 @@ public class EmoteSettings extends SettingsPanel {
         //==========================
         // Provider specific
         //==========================
-        JPanel providerSettingsPanel = addTitledPanel("Provider-specific Emote Settings", 1);
+        JPanel providerSettingsPanel = addTitledPanel(Language.getString("settings.section.emoteProviders"), 1);
         
         JTabbedPane providerSettingsTabs = new JTabbedPane();
         JPanel twitchSettings = new JPanel(new GridBagLayout());
@@ -216,7 +216,7 @@ public class EmoteSettings extends SettingsPanel {
         
         Map<String, String> emojiSetDef = new LinkedHashMap<>();
         emojiSetDef.put("twemoji", "Twemoji (Twitter)");
-        emojiSetDef.put("e1", "Emoji One [outdated]");
+        emojiSetDef.put("e1", Language.getString("settings.emoji.option.e1"));
         emojiSetDef.put("none", Language.getString("settings.emoji.option.none"));
         ComboStringSetting emojiSet = new ComboStringSetting(emojiSetDef);
         
@@ -239,17 +239,17 @@ public class EmoteSettings extends SettingsPanel {
         //==========================
         JPanel localEmoteSettings = addTitledPanel(Language.getString("settings.section.localEmotes"), 3);
         
-        localEmoteSettings.add(new LinkLabel(SettingConstants.HTML_PREFIX+"Emotes configured in this section will always be available in your sent messages, however other people will only see them in your messages if you actually have access to them. [help-settings:EmoticonsLocal Learn More]", d.getLinkLabelListener()),
+        localEmoteSettings.add(new LinkLabel(SettingConstants.HTML_PREFIX+Language.getString("settings.localEmotes.info"), d.getLinkLabelListener()),
                 d.makeGbc(0, 0, 2, 1, GridBagConstraints.WEST));
         
         Map<Long, String> smiliesDef = new LinkedHashMap<>();
-        smiliesDef.put(0L, "Off");
-        smiliesDef.put(1L, "Robot");
-        smiliesDef.put(2L, "Glitch");
-        smiliesDef.put(3L, "Monkey");
-        smiliesDef.put(10L, "Robot (Set automatically)");
-        smiliesDef.put(20L, "Glitch (Set automatically)");
-        smiliesDef.put(30L, "Monkey (Set automatically)");
+        smiliesDef.put(0L, Language.getString("settings.long.smilies.option.0"));
+        smiliesDef.put(1L, Language.getString("settings.long.smilies.option.1"));
+        smiliesDef.put(2L, Language.getString("settings.long.smilies.option.2"));
+        smiliesDef.put(3L, Language.getString("settings.long.smilies.option.3"));
+        smiliesDef.put(10L, Language.getString("settings.long.smilies.option.10"));
+        smiliesDef.put(20L, Language.getString("settings.long.smilies.option.20"));
+        smiliesDef.put(30L, Language.getString("settings.long.smilies.option.30"));
         
         ComboLongSetting smilies = new ComboLongSetting(smiliesDef);
         d.addLongSetting("smilies", smilies);
@@ -257,7 +257,7 @@ public class EmoteSettings extends SettingsPanel {
         SettingsUtil.addLabeledComponent(localEmoteSettings, "smilies", 0, 2, 1, GridBagConstraints.WEST, smilies);
         
         localEmotesDialog = new LocalEmotesDialog(d);
-        JButton localEmotesButton = new JButton("View Local Emotes");
+        JButton localEmotesButton = new JButton(Language.getString("settings.localEmotes.button.view"));
         GuiUtil.smallButtonInsets(localEmotesButton);
         localEmotesButton.addActionListener(e -> {
             localEmotesDialog.show(d);
@@ -307,7 +307,7 @@ public class EmoteSettings extends SettingsPanel {
         
         private IgnoredEmotesDialog(SettingsDialog d) {
             this.d = d;
-            this.setting = d.addListSetting("ignoredEmotes", "Ignored Emote", 280, 280, false, true);
+            this.setting = d.addListSetting("ignoredEmotes", Language.getString("settings.listType.ignoredEmote"), 280, 280, false, true);
         }
 
         @Override
@@ -335,11 +335,11 @@ public class EmoteSettings extends SettingsPanel {
                 gbc.anchor = GridBagConstraints.NORTH;
                 add(new JLabel("<html><body style='width:240px;'>"
                         + "<p style='padding:5px;'>"+Language.getString("settings.ignoredEmotes.info1")+"</p>"
-                                                + "<p style='padding:5px;'>In addition to the name you can provide the following restrictions:</p>"
+                        + "<p style='padding:5px;'>"+Language.getString("settings.ignoredEmotes.restrictions")+"</p>"
                         + "<ul style='padding:5px;padding-left:0'>"
-                        + "<li><code>for:t</code> - Only hide from TAB Completion (<code>c</code> - Chat, <code>d</code> - Emote Dialog, <code>t</code> - TAB Completion)</li>"
-                        + "<li><code>type:ffz</code> - Must be an FFZ emote (<code>twitch</code>, <code>bttv</code>, <code>7tv</code>)</li>"
-                        + "<li><code>id:123</code> - Emote must have the given id</li>"
+                        + "<li>"+Language.getString("settings.ignoredEmotes.restrictionFor")+"</li>"
+                        + "<li>"+Language.getString("settings.ignoredEmotes.restrictionType")+"</li>"
+                        + "<li>"+Language.getString("settings.ignoredEmotes.restrictionId")+"</li>"
                         + "</ul>"
                         + "<p style='padding:5px;'>" + Language.getString("settings.ignoredEmotes.info2") + "</p>"), gbc);
 
@@ -520,7 +520,7 @@ public class EmoteSettings extends SettingsPanel {
             unignoredButton.setSelected(in == 0);
             IgnoredEmotes.Item item = IgnoredEmotes.Item.create(emote, in);
             if (in == 0) {
-                after.setText("<not ignored>");
+                after.setText(Language.getString("settings.ignoredEmotes.notIgnored"));
             }
             else {
                 after.setText(item.toString());
@@ -583,11 +583,14 @@ public class EmoteSettings extends SettingsPanel {
             editor.setItemEditor(() -> new TableEditor.ItemEditor<Emoticon>() {
                 @Override
                 public Emoticon showEditor(Emoticon preset, Component c, boolean edit, int column) {
-                    JOptionPane.showMessageDialog(c, "Emotes should be added through the Emote Context Menu (e.g. right-click on an Emote in chat).");
+                    JOptionPane.showMessageDialog(c, Language.getString("settings.localEmotes.addInfo"));
                     return null;
                 }
             });
-            editor.setModel(new ListTableModel<Emoticon>(new String[]{"Image", "Code", "Id"}) {
+            editor.setModel(new ListTableModel<Emoticon>(new String[]{
+                Language.getString("settings.localEmotes.column.image"),
+                Language.getString("settings.localEmotes.column.code"),
+                Language.getString("settings.localEmotes.column.id")}) {
 
                 @Override
                 public Object getValueAt(int rowIndex, int columnIndex) {
@@ -616,7 +619,7 @@ public class EmoteSettings extends SettingsPanel {
 
             private Dialog() {
                 super(d);
-                setTitle("Local Emotes");
+                setTitle(Language.getString("settings.localEmotes.title"));
                 setModal(true);
                 setLayout(new GridBagLayout());
 

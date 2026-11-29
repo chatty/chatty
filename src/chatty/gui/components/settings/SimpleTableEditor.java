@@ -196,7 +196,7 @@ public abstract class SimpleTableEditor<T> extends TableEditor<MapItem<T>> imple
         
         public MyItemEditor(JDialog owner, String keyLabel, String valueLabel) {
             dialog = new JDialog(owner);
-            dialog.setTitle("Edit Item");
+            dialog.setTitle(Language.getString("settings.general.editItem"));
             dialog.setModal(true);
             
             DocumentListener documentListener = new DocumentListener() {
@@ -266,7 +266,7 @@ public abstract class SimpleTableEditor<T> extends TableEditor<MapItem<T>> imple
         private void save() {
             if (!getKey().equals(presetKey) && hasKey(getKey())) {
                 JOptionPane.showMessageDialog(dialog,
-                        "An item with the key '" + getKey() + "' already exists");
+                        Language.getString("settings.tableEditor.keyExists", getKey()));
             }
             else {
                 dialog.setVisible(false);
@@ -278,9 +278,9 @@ public abstract class SimpleTableEditor<T> extends TableEditor<MapItem<T>> imple
         public MapItem<T> showEditor(MapItem<T> preset, Component c, boolean edit, int column) {
             save = false;
             if (edit) {
-                dialog.setTitle("Edit item");
+                dialog.setTitle(Language.getString("settings.general.editItem"));
             } else {
-                dialog.setTitle("Add item");
+                dialog.setTitle(Language.getString("settings.general.addItem"));
             }
             dialog.setLocationRelativeTo(c);
             if (preset != null) {

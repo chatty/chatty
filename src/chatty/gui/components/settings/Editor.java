@@ -54,7 +54,7 @@ public class Editor implements StringEditor {
     private final JButton cancelButton = new JButton(Language.getString("dialog.button.cancel"));
     private final JButton testButton = new JButton(Language.getString("dialog.button.test"));
     private final JToggleButton toggleInfoButton = new JToggleButton(Language.getString("dialog.button.help"));
-    private final JCheckBox toggleHighlighting = new JCheckBox("Syntax Highlighting");
+    private final JCheckBox toggleHighlighting = new JCheckBox(Language.getString("settings.editor.syntaxHighlighting"));
     private final Window parent;
     private final LinkLabel info;
     
@@ -71,7 +71,7 @@ public class Editor implements StringEditor {
         dialog = new JDialog(parent);
         this.parent = parent;
 
-        dialog.setTitle("Input");
+        dialog.setTitle(Language.getString("settings.editor.title"));
         dialog.setModal(true);
         GuiUtil.installEscapeCloseOperation(dialog);
 
@@ -155,7 +155,7 @@ public class Editor implements StringEditor {
         cancelButton.setMnemonic(KeyEvent.VK_C);
 
         //okButton.setToolTipText("Press Enter in inputbox to save");
-        cancelButton.setToolTipText("Press ESC to cancel");
+        cancelButton.setToolTipText(Language.getString("settings.editor.cancel.tip"));
 
         /**
          * Set a minimum width, so it has some width even for values that may

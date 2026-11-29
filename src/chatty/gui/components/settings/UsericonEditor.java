@@ -3,6 +3,7 @@ package chatty.gui.components.settings;
 
 import chatty.Chatty;
 import chatty.Chatty.PathType;
+import chatty.lang.Language;
 import chatty.util.api.usericons.Usericon;
 import chatty.util.api.usericons.Usericon.Type;
 import chatty.gui.GuiUtil;
@@ -73,23 +74,23 @@ class UsericonEditor extends TableEditor<Usericon> {
      */
     static {
         typeNames = new LinkedHashMap<>();
-        typeNames.put(Usericon.Type.ADDON, "Addon");
-        typeNames.put(Usericon.Type.MOD, "Moderator");
-        typeNames.put(Usericon.Type.VIP, "VIP");
-        typeNames.put(Usericon.Type.SUB, "Subscriber");
-        typeNames.put(Usericon.Type.BROADCASTER, "Broadcaster");
-        typeNames.put(Usericon.Type.BOT, "Bot");
-        typeNames.put(Usericon.Type.TWITCH, "Other (Twitch)");
-        typeNames.put(Usericon.Type.OTHER, "Other (Third-Party)");
-        typeNames.put(Usericon.Type.HL, "Highlighted (by points)");
-        typeNames.put(Usericon.Type.FIRSTMSG, "First Message in Channel");
-        typeNames.put(Usericon.Type.ALL, "All Types");
-        typeNames.put(Usericon.Type.TURBO, "Turbo");
-        typeNames.put(Usericon.Type.PRIME, "Prime");
-        typeNames.put(Usericon.Type.BITS, "Bits");
-        typeNames.put(Usericon.Type.ADMIN, "Admin");
-        typeNames.put(Usericon.Type.STAFF, "Staff");
-        typeNames.put(Usericon.Type.GLOBAL_MOD, "Global Moderator");
+        typeNames.put(Usericon.Type.ADDON, Language.getString("settings.usericonType.addon"));
+        typeNames.put(Usericon.Type.MOD, Language.getString("settings.usericonType.mod"));
+        typeNames.put(Usericon.Type.VIP, Language.getString("settings.usericonType.vip"));
+        typeNames.put(Usericon.Type.SUB, Language.getString("settings.usericonType.sub"));
+        typeNames.put(Usericon.Type.BROADCASTER, Language.getString("settings.usericonType.broadcaster"));
+        typeNames.put(Usericon.Type.BOT, Language.getString("settings.usericonType.bot"));
+        typeNames.put(Usericon.Type.TWITCH, Language.getString("settings.usericonType.twitch"));
+        typeNames.put(Usericon.Type.OTHER, Language.getString("settings.usericonType.other"));
+        typeNames.put(Usericon.Type.HL, Language.getString("settings.usericonType.hl"));
+        typeNames.put(Usericon.Type.FIRSTMSG, Language.getString("settings.usericonType.firstmsg"));
+        typeNames.put(Usericon.Type.ALL, Language.getString("settings.usericonType.all"));
+        typeNames.put(Usericon.Type.TURBO, Language.getString("settings.usericonType.turbo"));
+        typeNames.put(Usericon.Type.PRIME, Language.getString("settings.usericonType.prime"));
+        typeNames.put(Usericon.Type.BITS, Language.getString("settings.usericonType.bits"));
+        typeNames.put(Usericon.Type.ADMIN, Language.getString("settings.usericonType.admin"));
+        typeNames.put(Usericon.Type.STAFF, Language.getString("settings.usericonType.staff"));
+        typeNames.put(Usericon.Type.GLOBAL_MOD, Language.getString("settings.usericonType.global_mod"));
     }
     
     public void setTwitchBadgeTypes(Set<String> types) {
@@ -117,7 +118,11 @@ class UsericonEditor extends TableEditor<Usericon> {
     private static class MyTableModel extends ListTableModel<Usericon> {
 
         public MyTableModel() {
-            super(new String[]{"Type","Restriction","Image","Channel"});
+            super(new String[]{
+                Language.getString("settings.usericons.column.type"),
+                Language.getString("settings.usericons.column.restriction"),
+                Language.getString("settings.usericons.column.image"),
+                Language.getString("settings.usericons.column.channel")});
         }
         
         @Override
@@ -226,13 +231,13 @@ class UsericonEditor extends TableEditor<Usericon> {
             if (icon.fileName != null && icon.fileName.startsWith("$")) {
                 setIcon(null);
                 if (icon.fileName.equalsIgnoreCase("$default")) {
-                    setText("Default badge");
+                    setText(Language.getString("settings.usericons.defaultBadge"));
                 } else {
                     setText(icon.fileName.substring(1));
                 }
             } else if (icon.removeBadge) {
                 setIcon(null);
-                setText("No image");
+                setText(Language.getString("settings.usericons.noImage"));
             } else {
                 setIcon(icon.getIcon(1f, 0, (oldImage, newImage, sizeChanged) -> {
                     comp.repaint();
@@ -281,10 +286,9 @@ class UsericonEditor extends TableEditor<Usericon> {
     private static class MyItemEditor implements ItemEditor<Usericon> {
 
         private static final String HELP = "<html><body style='width:220px;'>"
-                + "Define which badge to target and what image to replace it "
-                + "with. [help-settings:CustomUsericons More Information..]";
+                + Language.getString("settings.usericons.help");
         
-        private static final String ERROR_LOADING_IMAGE = "Error loading image.";
+        private static final String ERROR_LOADING_IMAGE = Language.getString("settings.usericons.errorLoading");
         
         private final JDialog dialog;
         
@@ -295,10 +299,10 @@ class UsericonEditor extends TableEditor<Usericon> {
         private final JTextField position = new JTextField();
         private final GenericComboSetting<String> idVersion;
         
-        private final JButton okButton = new JButton("Done");
-        private final JButton cancelButton = new JButton("Cancel");
-        private final JButton openDir = new JButton("Open dir");
-        private final JButton scanDir = new JButton("Rescan");
+        private final JButton okButton = new JButton(Language.getString("settings.general.done"));
+        private final JButton cancelButton = new JButton(Language.getString("dialog.button.cancel"));
+        private final JButton openDir = new JButton(Language.getString("settings.usericons.openDir"));
+        private final JButton scanDir = new JButton(Language.getString("settings.usericons.rescan"));
         
         private final JPanel folderPanel;
         
@@ -315,7 +319,7 @@ class UsericonEditor extends TableEditor<Usericon> {
             dialog.setModal(true);
             
             type = new GenericComboSetting<>(typeNames);
-            type.setToolTipText("Choosing a type other than Addon replaces the corresponding default icon.");
+            type.setToolTipText(Language.getString("settings.usericons.type.tip"));
             type.addActionListener(new ActionListener() {
 
                 @Override
@@ -400,12 +404,11 @@ class UsericonEditor extends TableEditor<Usericon> {
         
         private JPanel createFolderPanel() {
             JPanel panel = new JPanel(new GridBagLayout());
-            panel.setBorder(BorderFactory.createTitledBorder("Image Source"));
+            panel.setBorder(BorderFactory.createTitledBorder(Language.getString("settings.usericons.imageSource")));
             GridBagConstraints gbc;
             
             gbc = GuiUtil.makeGbc(0, 0, 3, 1, GridBagConstraints.WEST);
-            panel.add(new JLabel("Chatty looks for image files (.png) in this "
-                    + "folder:  "), gbc);
+            panel.add(new JLabel(Language.getString("settings.usericons.folderInfo")), gbc);
         
             gbc = GuiUtil.makeGbc(0, 1, 3, 1);
             JTextField path = new JTextField(Chatty.getPath(PathType.IMAGE).toString());
@@ -436,51 +439,51 @@ class UsericonEditor extends TableEditor<Usericon> {
             
             GridBagConstraints gbc;
             
-            panel.add(new JLabel("Type:"), GuiUtil.makeGbc(0, 1, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.type")), GuiUtil.makeGbc(0, 1, 1, 1));
             
             
             gbc = GuiUtil.makeGbc(1, 1, 2, 1, GridBagConstraints.WEST);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             panel.add(type, gbc);
             
-            panel.add(new JLabel("ID/Version:"), GuiUtil.makeGbc(0, 2, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.idVersion")), GuiUtil.makeGbc(0, 2, 1, 1));
             gbc = GuiUtil.makeGbc(1, 2, 2, 1, GridBagConstraints.WEST);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             panel.add(idVersion, gbc);
 
-            panel.add(new JLabel("Restriction:"), GuiUtil.makeGbc(0, 3, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.restriction")), GuiUtil.makeGbc(0, 3, 1, 1));
             
             gbc = GuiUtil.makeGbc(1, 3, 2, 1, GridBagConstraints.WEST);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             //id.setColumns(14);
             panel.add(restriction, gbc);
             
-            panel.add(new JLabel("Channel:"), GuiUtil.makeGbc(0, 4, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.channel")), GuiUtil.makeGbc(0, 4, 1, 1));
             
             gbc = GuiUtil.makeGbc(1, 4, 2, 1, GridBagConstraints.WEST);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             //stream.setColumns(14);
             panel.add(stream, gbc);
             
-            panel.add(new JLabel("Position:"), GuiUtil.makeGbc(0, 5, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.position")), GuiUtil.makeGbc(0, 5, 1, 1));
             
             gbc = GuiUtil.makeGbc(1, 5, 2, 1, GridBagConstraints.WEST);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             panel.add(position, gbc);
             
-            panel.add(new JLabel("Image File:"), GuiUtil.makeGbc(0, 6, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.imageFile")), GuiUtil.makeGbc(0, 6, 1, 1));
             
             
             gbc = GuiUtil.makeGbc(1, 6, 2, 1, GridBagConstraints.WEST);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             panel.add(fileName, gbc);
 
-            panel.add(new JLabel("Preview:"), GuiUtil.makeGbc(0, 7, 1, 1));
+            panel.add(new JLabel(Language.getString("settings.usericons.preview")), GuiUtil.makeGbc(0, 7, 1, 1));
             
             gbc = GuiUtil.makeGbc(1, 7, 1, 1, GridBagConstraints.WEST);
             panel.add(preview, gbc);
             
-            final JToggleButton sourceInfoButton = new JToggleButton("Image Folder");
+            final JToggleButton sourceInfoButton = new JToggleButton(Language.getString("settings.usericons.imageFolder"));
             sourceInfoButton.addActionListener(new ActionListener() {
 
                 @Override
@@ -528,11 +531,11 @@ class UsericonEditor extends TableEditor<Usericon> {
             preview.setText(null);
             preview.setIcon(null);
             if (currentIcon == null) {
-                preview.setText("No image.");
+                preview.setText(Language.getString("settings.usericons.previewNoImage"));
             } else if (currentIcon.removeBadge) {
-                preview.setText("No image.");
+                preview.setText(Language.getString("settings.usericons.previewNoImage"));
             } else if (currentIcon.fileName.startsWith("$")) {
-                preview.setText("Ref image.");
+                preview.setText(Language.getString("settings.usericons.previewRefImage"));
 //            } else if (currentIcon.image == null) {
 //                preview.setText(ERROR_LOADING_IMAGE);
             } else {
@@ -553,9 +556,9 @@ class UsericonEditor extends TableEditor<Usericon> {
         public Usericon showEditor(Usericon preset, Component c, boolean edit, int column) {
             scanFiles();
             if (edit) {
-                dialog.setTitle("Edit item");
+                dialog.setTitle(Language.getString("settings.general.editItem"));
             } else {
-                dialog.setTitle("Add item");
+                dialog.setTitle(Language.getString("settings.general.addItem"));
             }
             if (preset != null) {
                 restriction.setText(preset.restriction);
@@ -600,17 +603,17 @@ class UsericonEditor extends TableEditor<Usericon> {
             
             Object selected = fileName.getSelectedItem();
             fileName.removeAllItems();
-            fileName.add("", "<no image>");
+            fileName.add("", Language.getString("settings.usericons.noImageOption"));
             fileName.add("$default", "$default");
             
             if (files == null) {
-                resultText = "Error scanning folder.";
+                resultText = Language.getString("settings.sounds.scanError");
             }
             else {
                 if (files.length == 0) {
-                    resultText = "No files found.";
+                    resultText = Language.getString("settings.usericons.noFiles");
                 } else {
-                    resultText = files.length + " files found.";
+                    resultText = Language.getString("settings.usericons.filesFound", files.length);
                 }
                 String[] fileNames = new String[files.length];
                 for (int i = 0; i < files.length; i++) {

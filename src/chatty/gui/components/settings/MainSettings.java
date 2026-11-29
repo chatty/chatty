@@ -99,8 +99,7 @@ public class MainSettings extends SettingsPanel {
         languagePanel.add(new LinkLabel(SettingConstants.HTML_PREFIX
                 +Language.getString("settings.language.info")
                 + "<br /><br />"
-                + "If you would like to help with translations, check "
-                + "[url:https://chatty.github.io/localization.html the website].",
+                + Language.getString("settings.language.helpTranslate"),
                 d.getLinkLabelListener()),
                 d.makeGbc(0, 1, 2, 1));
         
@@ -108,7 +107,7 @@ public class MainSettings extends SettingsPanel {
                 () -> getLocaleOptions(),
                 value -> {
                     if (value.isEmpty()) {
-                        return "Default";
+                        return Language.getString("status.default");
                     }
                     return Locale.forLanguageTag(value).getDisplayName();
                 });
@@ -204,7 +203,7 @@ public class MainSettings extends SettingsPanel {
     public static Map<String, String> getLanguageOptions() {
         Map<String, String> languageOptions = new LinkedHashMap<>();
         languageOptions.put("", Language.getString("settings.language.option.defaultLanguage"));
-        languageOptions.put("zh_TW", "Chinese (traditional)");
+        languageOptions.put("zh_TW", "Chinese (traditional) / 繁體中文");
         languageOptions.put("cs", "Czech / Čeština");
         languageOptions.put("nl", "Dutch / Nederlands");
         languageOptions.put("en_US", "English (US)");
@@ -227,7 +226,7 @@ public class MainSettings extends SettingsPanel {
     
     public static Map<String, String> getLocaleOptions() {
         Map<String, String> result = new LinkedHashMap<>();
-        result.put("", "Default");
+        result.put("", Language.getString("status.default"));
         List<Locale> locales = new ArrayList<>();
         for (Locale locale : Locale.getAvailableLocales()) {
             locales.add(locale);

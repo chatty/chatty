@@ -26,7 +26,7 @@ public class MatchingPresets extends LazyDialog {
     
     public MatchingPresets(SettingsDialog d) {
         this.d = d;
-        this.setting = d.addListSetting("matchingPresets", "Presets", 100, 250, false, true);
+        this.setting = d.addListSetting("matchingPresets", Language.getString("settings.listType.presets"), 100, 250, false, true);
         setting.setChangeListener(value -> {
             HighlighterTester.testPresets = Highlighter.HighlightItem.makePresets(value);
         });
@@ -41,7 +41,7 @@ public class MatchingPresets extends LazyDialog {
 
         private Dialog() {
             super(d);
-            setTitle("Presets");
+            setTitle(Language.getString("settings.matchingPresets.title"));
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
             setLayout(new GridBagLayout());

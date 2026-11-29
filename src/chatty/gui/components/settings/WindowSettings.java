@@ -75,9 +75,9 @@ public class WindowSettings extends SettingsPanel {
                 SettingsDialog.makeGbc(0, 5, 2, 1, GridBagConstraints.WEST));
         
         JPanel userlistWidthPanel = new JPanel();
-        userlistWidthPanel.add(new JLabel("Default Userlist Width:"));
+        userlistWidthPanel.add(new JLabel(Language.getString("settings.window.defaultUserlistWidth")));
         userlistWidthPanel.add(d.addSimpleLongSetting("userlistWidth", 3, true));
-        userlistWidthPanel.add(new JLabel("Min. Width:"));
+        userlistWidthPanel.add(new JLabel(Language.getString("settings.window.minUserlistWidth")));
         userlistWidthPanel.add(d.addSimpleLongSetting("userlistMinWidth", 3, true));
         chatSettings.add(userlistWidthPanel,
                 SettingsDialog.makeGbc(0, 6, 2, 1, GridBagConstraints.WEST));
@@ -88,9 +88,7 @@ public class WindowSettings extends SettingsPanel {
         SettingsUtil.addLabeledComponent(chatSettings, "inputFocus", 0, 11, 1, WEST,
                 d.addComboLongSetting("inputFocus", 0, 1, 2));
         
-        chatSettings.add(d.addSimpleBooleanSetting("inputHistoryMultirowRequireCtrl",
-                "On a multirow inputbox require Ctrl to navigate input history",
-                null),
+        chatSettings.add(d.addSimpleBooleanSetting("inputHistoryMultirowRequireCtrl"),
                          SettingsDialog.makeGbc(0, 12, 2, 1, GridBagConstraints.WEST));
         
         //-------
@@ -107,8 +105,8 @@ public class WindowSettings extends SettingsPanel {
         //--------
         // Popout
         //--------
-        JPanel popout = addTitledPanel("Popout", 4);
-        popout.add(new JLabel("Moved to 'Tabs'"));
+        JPanel popout = addTitledPanel(Language.getString("settings.section.popout"), 4);
+        popout.add(new JLabel(Language.getString("settings.window.popoutMoved")));
     }
     
 }

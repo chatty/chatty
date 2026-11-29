@@ -3,6 +3,7 @@ package chatty.gui.components.settings;
 
 import chatty.gui.GuiUtil;
 import chatty.gui.components.LinkLabel;
+import chatty.lang.Language;
 import java.awt.GridBagConstraints;
 import static java.awt.GridBagConstraints.WEST;
 import java.awt.GridBagLayout;
@@ -25,20 +26,17 @@ import javax.swing.JPanel;
 public class ChatSettings extends SettingsPanel {
     
     private static final String PAUSE_CHAT_INFO = "<html><body style='width:310px'>"
-            + "Pausing the chat stops scrolling, only works when window already"
-            + " filled with messages (and thus scrollbar is active). Read the "
-            + "help for more information.";
+            + Language.getString("settings.pauseChat.info");
     
     public ChatSettings(SettingsDialog d) {
         
-        JPanel main = addTitledPanel("Chat Settings", 0, true);
+        JPanel main = addTitledPanel(Language.getString("settings.section.chatSettings"), 0, true);
         GridBagConstraints gbc;
         
         JPanel autoScrollPanel = new JPanel();
-        autoScrollPanel.add(d.addSimpleBooleanSetting("autoScroll", "Scroll down after",
-                "After the given number of seconds of not changing position of the scrollbar, automatically scroll down."));
+        autoScrollPanel.add(d.addSimpleBooleanSetting("autoScroll"));
         autoScrollPanel.add(d.addSimpleLongSetting("autoScrollTimeout", 3, true));
-        autoScrollPanel.add(new JLabel("seconds of inactiviy"));
+        autoScrollPanel.add(new JLabel(Language.getString("settings.autoScroll.seconds")));
 
         gbc = d.makeGbc(0, 0, 3, 1, GridBagConstraints.WEST);
         gbc.insets = new Insets(4,1,0,5);
@@ -47,7 +45,7 @@ public class ChatSettings extends SettingsPanel {
         SettingsUtil.addLabeledComponent(main, "bufferSize", 0, 4, 1, WEST, d.addSimpleLongSetting("bufferSize", 3, true));
         
         BufferSizes bufferSizes = new BufferSizes(d);
-        JButton bufferSizesButton = new JButton("Per tab buffer sizes");
+        JButton bufferSizesButton = new JButton(Language.getString("settings.bufferSizes.button"));
         GuiUtil.smallButtonInsets(bufferSizesButton);
         bufferSizesButton.addActionListener(e -> {
             bufferSizes.setLocationRelativeTo(ChatSettings.this);
@@ -70,16 +68,14 @@ public class ChatSettings extends SettingsPanel {
         gbc = SettingsDialog.makeGbc(0, 9, 3, 1, GridBagConstraints.WEST);
         main.add(d.addSimpleBooleanSetting("chatInsertTop"), gbc);
         
-        JPanel pauseChat = addTitledPanel("Pause Chat", 1);
+        JPanel pauseChat = addTitledPanel(Language.getString("settings.section.pauseChat"), 1);
         
         gbc = d.makeGbc(0, 0, 3, 1);
         gbc.insets.bottom += 1;
         pauseChat.add(new JLabel(PAUSE_CHAT_INFO),
                 gbc);
         
-        final JCheckBox pause = d.addSimpleBooleanSetting("pauseChatOnMouseMove",
-                "Pause chat when moving the mouse over it",
-                "Stop scrolling while moving the mouse over chat (only if the scrollbar is active)");
+        final JCheckBox pause = d.addSimpleBooleanSetting("pauseChatOnMouseMove");
         /**
          * Select by default so loading the settings will trigger the
          * ItemListener to disable the other setting if set to false.
@@ -89,9 +85,7 @@ public class ChatSettings extends SettingsPanel {
                 d.makeGbc(0, 1, 3, 1, GridBagConstraints.WEST));
         
         
-        final JCheckBox ctrl = d.addSimpleBooleanSetting("pauseChatOnMouseMoveCtrlRequired",
-                "Require Ctrl being pressed to start pausing chat",
-                "Requires you to have Ctrl pressed when moving the mouse over that to pause chat");
+        final JCheckBox ctrl = d.addSimpleBooleanSetting("pauseChatOnMouseMoveCtrlRequired");
         gbc = d.makeGbc(0, 2, 3, 1, GridBagConstraints.WEST);
         gbc.insets.left += 10;
         gbc.insets.top -= 4;
@@ -113,9 +107,9 @@ public class ChatSettings extends SettingsPanel {
         JPanel commandPanel = new JPanel(new GridBagLayout());
         
         Map<String, String> commandsDef = new LinkedHashMap<>();
-        commandsDef.put("commandOnCtrlClick", "Run command when clicking on user (holding Ctrl):");
-        commandsDef.put("commandOnMiddleClick", "Run command when middle-clicking on user:");
-        commandsDef.put("commandOnCtrlMiddleClick", "Run command when middle-clicking on user (holding Ctrl):");
+        commandsDef.put("commandOnCtrlClick", Language.getString("settings.label.commandOnCtrlClick"));
+        commandsDef.put("commandOnMiddleClick", Language.getString("settings.label.commandOnMiddleClick"));
+        commandsDef.put("commandOnCtrlMiddleClick", Language.getString("settings.label.commandOnCtrlMiddleClick"));
         int commandY = 0;
         
         for (Map.Entry<String, String> entry : commandsDef.entrySet()) {
@@ -123,10 +117,10 @@ public class ChatSettings extends SettingsPanel {
                     d.makeGbc(0, commandY, 1, 1, GridBagConstraints.WEST));
 
             Map<String, String> commandChoices = new HashMap<>();
-            commandChoices.put("", "Off");
-            commandChoices.put("/timeout", "Timeout");
-            commandChoices.put("/ban", "Ban");
-            commandChoices.put("/delete $$(msg-id)", "Delete message");
+            commandChoices.put("", Language.getString("settings.general.off"));
+            commandChoices.put("/timeout", Language.getString("settings.userCommand.option.timeout"));
+            commandChoices.put("/ban", Language.getString("settings.userCommand.option.ban"));
+            commandChoices.put("/delete $$(msg-id)", Language.getString("settings.userCommand.option.delete"));
             ComboStringSetting commandOnCtrlClick = d.addComboStringSetting(entry.getKey(), 100, true, commandChoices);
             gbc = d.makeGbc(0, commandY+1, 1, 1);
             gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -137,11 +131,7 @@ public class ChatSettings extends SettingsPanel {
         
         gbc = d.makeGbc(0, commandY, 1, 1);
         commandPanel.add(new LinkLabel(SettingConstants.HTML_PREFIX
-                + "When manually editing the command: If there is only a single "
-                + "word, it will execute the built-in command of that name (username "
-                + "as parameter), otherwise you can use "
-                + "[help-commands:replacements Custom Command Replacements] "
-                + "such as <code>$1</code> (username) or <code>$(msg-id)</code>.",
+                + Language.getString("settings.userCommand.info"),
                 d.getLinkLabelListener()), gbc);
         
         gbc = d.makeGbc(0, 3, 3, 1, GridBagConstraints.WEST);
@@ -157,7 +147,7 @@ public class ChatSettings extends SettingsPanel {
             super(d);
             setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
             setLayout(new GridBagLayout());
-            setTitle("Per-tab buffer size (scrollback)");
+            setTitle(Language.getString("settings.bufferSizes.title"));
             
             GridBagConstraints gbc;
             
@@ -168,13 +158,15 @@ public class ChatSettings extends SettingsPanel {
             gbc.fill = GridBagConstraints.BOTH;
             gbc.weightx = 1;
             gbc.weighty = 1;
-            SimpleTableEditor<Long> editor = d.addLongMapSetting("bufferSizes", 300, 200, "Tab Name", "Buffer Size");
+            SimpleTableEditor<Long> editor = d.addLongMapSetting("bufferSizes", 300, 200,
+                    Language.getString("settings.bufferSizes.column.tab"),
+                    Language.getString("settings.bufferSizes.column.size"));
             add(editor, gbc);
             
             gbc = d.makeGbc(0, 2, 1, 1);
             gbc.fill = GridBagConstraints.BOTH;
             gbc.weightx = 1;
-            JButton closeButton = new JButton("Close");
+            JButton closeButton = new JButton(Language.getString("dialog.button.close"));
             add(closeButton, gbc);
             closeButton.addActionListener(e -> {
                 setVisible(false);

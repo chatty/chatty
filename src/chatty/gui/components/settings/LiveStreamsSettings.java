@@ -28,7 +28,7 @@ public class LiveStreamsSettings extends SettingsPanel {
         
         JPanel listSettings = addTitledPanel(Language.getString("settings.section.liveStreams"), 0, false);
         JPanel gameFavorites = addTitledPanel(Language.getString("settings.section.gameFavorites"), 1, false);
-        JPanel follows = addTitledPanel("Followed Streams", 2);
+        JPanel follows = addTitledPanel(Language.getString("settings.section.followedStreams"), 2);
         
         GridBagConstraints gbc;
         
@@ -42,8 +42,8 @@ public class LiveStreamsSettings extends SettingsPanel {
         ComboStringSetting streamsAction = d.addComboStringSetting("liveStreamsAction", 10, false, openActionOptions);
         SettingsUtil.addLabeledComponent(listSettings, "liveStreamsAction", 0, 0, 1, GridBagConstraints.EAST, streamsAction);
         
-        EditorStringSetting openCommand = d.addEditorStringSetting("liveStreamsCommand", 20, true, "Custom Command", false,
-                "<code>$1-</code> contains all selected streams ([help-commands: Custom Commands Help], [url:https://www.youtube.com/watch?v=nU5AS8e9dLw Video Tutorial])",
+        EditorStringSetting openCommand = d.addEditorStringSetting("liveStreamsCommand", 20, true, Language.getString("streams.openAction.command"), false,
+                Language.getString("settings.liveStreamsCommand.info"),
                 (parent, component, x, y, value) -> {
                     CustomCommand parsedCommand = CustomCommand.parse(value);
                     CommandSettings.showCommandInfoPopup(component, parsedCommand);
@@ -68,7 +68,7 @@ public class LiveStreamsSettings extends SettingsPanel {
                 SettingsDialog.makeGbc(0, 3, 2, 1, GridBagConstraints.WEST));
         
         listSettings.add(new JLabel(SettingConstants.HTML_PREFIX
-            +"More options are available in the Live Streams list context menu."),
+            +Language.getString("settings.liveStreams.moreOptions")),
             SettingsDialog.makeGbc(0, 4, 2, 1));
         
         //--------------------------
@@ -78,21 +78,14 @@ public class LiveStreamsSettings extends SettingsPanel {
                 SettingsDialog.makeGbc(0, 0, 1, 1));
         
         gameFavorites.add(new JLabel("<html><body style='width:200px'>"
-                + "The Live Streams list shows an icon for favorited games and "
-                + "optionally allows them to be sorted first.<br /><br />"
-                + "Games can also be added/removed through the Live Streams "
-                + "list context menu, which ensures the correct game name is "
-                + "added."),
+                + Language.getString("settings.gameFavorites.info")),
                 SettingsDialog.makeGbc(1, 0, 1, 1, GridBagConstraints.NORTHEAST));
         
         //--------------------------
         // Followed Streams
         //--------------------------
         gbc = d.makeGbc(0, 0, 1, 1, GridBagConstraints.WEST);
-        requestFollowedStreams = d.addSimpleBooleanSetting("requestFollowedStreams",
-                "Request followed streams", "Allows Chatty to know "
-                        + "about live streams you follow to notify you and "
-                        + "display a list of them");
+        requestFollowedStreams = d.addSimpleBooleanSetting("requestFollowedStreams");
         follows.add(requestFollowedStreams, gbc);
         
         gbc = d.makeGbc(1, 0, 1, 1, GridBagConstraints.WEST);
@@ -102,9 +95,9 @@ public class LiveStreamsSettings extends SettingsPanel {
     
     protected void setUserReadPermission(boolean enabled) {
         if (enabled) {
-            userReadPermission.setText("Required access available. ([help:followed ?])");
+            userReadPermission.setText(Language.getString("settings.followedStreams.accessOk"));
         } else {
-            userReadPermission.setText("Followed streams access required. ([help:followed ?])");
+            userReadPermission.setText(Language.getString("settings.followedStreams.accessMissing"));
         }
     }
     

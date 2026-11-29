@@ -120,7 +120,7 @@ public class HighlightSettings extends SettingsPanel {
         
         gbc = d.makeGbc(0,6,2,1);
         gbc.insets = new Insets(5,10,5,5);
-        items = d.addListSetting("highlight", "Highlight", 220, 250, true, true);
+        items = d.addListSetting("highlight", Language.getString("settings.listType.highlight"), 220, 250, true, true);
         items.setInfo(getMatchingHelp("highlight"));
         items.setInfoLinkLabelListener(d.getLinkLabelListener());
         items.setEditor(() -> {
@@ -137,7 +137,7 @@ public class HighlightSettings extends SettingsPanel {
         gbc.weighty = 1;
         base.add(items, gbc);
         
-        JButton noHighlightUsersButton = new JButton("Users to never highlight");
+        JButton noHighlightUsersButton = new JButton(Language.getString("settings.noHighlightUsers.title"));
         GuiUtil.smallButtonInsets(noHighlightUsersButton);
         noHighlightUsersButton.addActionListener(e -> {
             noHighlightUsers.show(HighlightSettings.this);
@@ -147,7 +147,7 @@ public class HighlightSettings extends SettingsPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         base.add(noHighlightUsersButton, gbc);
         
-        JButton highlightBlacklistButton = new JButton("Highlight Blacklist");
+        JButton highlightBlacklistButton = new JButton(Language.getString("settings.blacklist.highlight.title"));
         GuiUtil.smallButtonInsets(highlightBlacklistButton);
         highlightBlacklistButton.addActionListener(e -> {
             highlightBlacklist.show(HighlightSettings.this);
@@ -157,7 +157,7 @@ public class HighlightSettings extends SettingsPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         base.add(highlightBlacklistButton, gbc);
         
-        JButton presetsButton = new JButton("Presets");
+        JButton presetsButton = new JButton(Language.getString("settings.matchingPresets.title"));
         GuiUtil.smallButtonInsets(presetsButton);
         presetsButton.addActionListener(e -> {
             d.showMatchingPresets();
@@ -167,7 +167,7 @@ public class HighlightSettings extends SettingsPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         base.add(presetsButton, gbc);
         
-        JButton substitutesButton = new JButton("Substitutes / Lookalikes");
+        JButton substitutesButton = new JButton(Language.getString("settings.substitutes.title"));
         GuiUtil.smallButtonInsets(substitutesButton);
         substitutesButton.addActionListener(e -> {
             substitutes.show(HighlightSettings.this);
@@ -209,7 +209,7 @@ public class HighlightSettings extends SettingsPanel {
         
         public NoHighlightUsers(SettingsDialog d) {
             this.d = d;
-            this.noHighlightUsers = d.addListSetting("noHighlightUsers", "No Highlight User", 180, 250, false, true);
+            this.noHighlightUsers = d.addListSetting("noHighlightUsers", Language.getString("settings.listType.noHighlightUser"), 180, 250, false, true);
         }
         
         @Override
@@ -223,16 +223,14 @@ public class HighlightSettings extends SettingsPanel {
                 super(d);
 
                 setDefaultCloseOperation(HIDE_ON_CLOSE);
-                setTitle("Users to never highlight");
+                setTitle(Language.getString("settings.noHighlightUsers.title"));
                 setLayout(new GridBagLayout());
 
                 GridBagConstraints gbc;
 
                 gbc = d.makeGbc(0, 0, 1, 1);
-                add(new JLabel("<html><body style='width:260px;padding:4px;'>Users on this list "
-                        + "will never trigger a Highlight. This can be useful e.g. "
-                        + "for bots in your channel that repeatedly post messages "
-                        + "containing your name."), gbc);
+                add(new JLabel("<html><body style='width:260px;padding:4px;'>"
+                        + Language.getString("settings.noHighlightUsers.info")), gbc);
 
                 gbc = d.makeGbc(0, 1, 1, 1);
                 gbc.fill = GridBagConstraints.BOTH;
@@ -271,7 +269,7 @@ public class HighlightSettings extends SettingsPanel {
         public Substitutes(SettingsDialog d) {
             this.d = d;
             substitutesEnabled = d.addSimpleBooleanSetting("matchingSubstitutesEnabled");
-            substitutes = d.addListSetting("matchingSubstitutes", "Substitutes", 180, 250, true, true);
+            substitutes = d.addListSetting("matchingSubstitutes", Language.getString("settings.listType.substitutes"), 180, 250, true, true);
             substitutes.setChangeListener(value -> {
                 updateTestSubstitutes();
             });
@@ -287,7 +285,7 @@ public class HighlightSettings extends SettingsPanel {
                 super(d);
 
                 setDefaultCloseOperation(HIDE_ON_CLOSE);
-                setTitle("Substitutes / Lookalikes");
+                setTitle(Language.getString("settings.substitutes.title"));
                 setLayout(new GridBagLayout());
 
                 GridBagConstraints gbc;
@@ -300,12 +298,12 @@ public class HighlightSettings extends SettingsPanel {
                 add(substitutesEnabled, gbc);
 
                 gbc = d.makeGbc(0, 2, 2, 1);
-                add(new JLabel("<html><body style='width:340px;padding:4px;padding-top:0'>Independent of this setting the <code>config:s</code> prefix can enable and <code>config:!s</code> disable this feature on a per Highlight-item basis."), gbc);
+                add(new JLabel("<html><body style='width:340px;padding:4px;padding-top:0'>"+Language.getString("settings.substitutes.prefixInfo")), gbc);
 
-                JButton addDefaults = new JButton("Add default entries");
+                JButton addDefaults = new JButton(Language.getString("settings.substitutes.button.addDefaults"));
                 GuiUtil.smallButtonInsets(addDefaults);
                 addDefaults.addActionListener(e -> {
-                    int result = JOptionPane.showConfirmDialog(rootPane, "This will add 26 (a-z) lookalikes entries. Existing entries will remain.", "Add entries?", JOptionPane.YES_NO_OPTION);
+                    int result = JOptionPane.showConfirmDialog(rootPane, Language.getString("settings.substitutes.addDefaults.info"), Language.getString("settings.substitutes.addDefaults.title"), JOptionPane.YES_NO_OPTION);
                     if (result == 0) {
                         List<String> data = substitutes.getData();
                         data.addAll(Replacer2.LOOKALIKES);
@@ -362,7 +360,7 @@ public class HighlightSettings extends SettingsPanel {
         public SubstitutesEditor(Dialog owner) {
             super(owner);
             setModal(true);
-            setTitle("Editor");
+            setTitle(Language.getString("settings.substitutes.editor.title"));
             
             setLayout(new GridBagLayout());
             
@@ -383,7 +381,7 @@ public class HighlightSettings extends SettingsPanel {
             add(splitPane, gbc);
             
             gbc = SettingsDialog.makeGbc(0, 2, 2, 1);
-            add(new JLabel("<html><body style='width:340px;'>Automatically generated characters are indented. Duplicates within this entry are marked with [Duplicate], but shouldn't cause any issues."), gbc);
+            add(new JLabel("<html><body style='width:340px;'>"+Language.getString("settings.substitutes.editor.info")), gbc);
             
             GuiUtil.addChangeListener(itemValue.getDocument(), e -> updateItem());
 
@@ -410,7 +408,7 @@ public class HighlightSettings extends SettingsPanel {
         private void updateItem() {
             String text = itemValue.getText();
             if (text.trim().isEmpty()) {
-                info.setText("Nothing entered yet");
+                info.setText(Language.getString("settings.substitutes.editor.empty"));
             }
             else {
                 List<Part> split = Replacer2.parse(text);
@@ -418,23 +416,23 @@ public class HighlightSettings extends SettingsPanel {
                 Set<String> checkUnique = new HashSet<>();
                 for (int i = 0; i < split.size(); i++) {
                     if (i == 0) {
-                        b.append("Replace with:");
+                        b.append(Language.getString("settings.substitutes.editor.replaceWith"));
                         b.append("\n");
                     }
                     else if (i == 1) {
-                        b.append("Replace:");
+                        b.append(Language.getString("settings.substitutes.editor.replace"));
                         b.append("\n");
                     }
                     Part partItem = split.get(i);
                     String part = partItem.text;
                     if (checkUnique.contains(part) && !part.isEmpty()) {
-                        b.append("[Duplicate]");
+                        b.append(Language.getString("settings.substitutes.editor.duplicate"));
                     }
                     if (i > 1) {
                         checkUnique.add(part);
                     }
                     if (!partItem.valid && !partItem.text.isEmpty()) {
-                        b.append("[Invalid]");
+                        b.append(Language.getString("settings.substitutes.editor.invalid"));
                     }
                     if (split.get(i).autoGenerated) {
                         b.append(" ");
