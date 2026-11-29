@@ -170,6 +170,16 @@ public class Requests {
     // System
     //=======
     
+    /**
+     * The identity to use for requests in the given stream.
+     * 
+     * @param stream The stream name
+     * @return The identity
+     */
+    TwitchApi.Identity getIdentity(String stream) {
+        return api.getIdentity(stream);
+    }
+    
     public void verifyToken(String token) {
         verifyToken(token, info -> listener.tokenVerified(token, info));
     }
@@ -372,13 +382,13 @@ public class Requests {
         });
     }
     
-    public void runCommercial(String userId, String stream, int length) {
+    public void runCommercial(TwitchApi.Identity id, String userId, String stream, int length) {
         String url = "https://api.twitch.tv/helix/channels/commercial";
         String json = JSONUtil.listMapToJSON(
                 "broadcaster_id", userId,
                 "length", length
         );
-        newApi.add(url, "POST", json, api.defaultToken, r -> {
+        newApi.add(url, "POST", json, id.token, r -> {
             String resultText = "Failed to start commercial (error " + r.responseCode + ")";
             RequestResultCode resultCode = RequestResultCode.UNKNOWN;
             if (r.responseCode == 204 || r.responseCode == 200) {
@@ -410,26 +420,26 @@ public class Requests {
         });
     }
     
-    public void getBlockedTerms(String streamId, String login, String cursor) {
+    public void getBlockedTerms(TwitchApi.Identity id, String streamId, String login, String cursor) {
         String url = String.format(Locale.ROOT, "https://api.twitch.tv/helix/moderation/blocked_terms?broadcaster_id=%s&moderator_id=%s&first=%d",
                 streamId,
-                api.localUserId,
+                id.userId,
                 BlockedTermsManager.MAX_RESULTS_PER_REQUEST);
         if (!StringUtil.isNullOrEmpty(cursor)) {
             url += "&after="+cursor;
         }
-        newApi.add(url, "GET", api.defaultToken, r -> {
+        newApi.add(url, "GET", id.token, r -> {
             api.blockedTermsManager.resultReceived(streamId, login, r.text, r.responseCode);
         });
     }
     
-    public void addBlockedTerm(String streamId, String streamName, String text, Consumer<BlockedTerm> listener) {
+    public void addBlockedTerm(TwitchApi.Identity id, String streamId, String streamName, String text, Consumer<BlockedTerm> listener) {
         String url = String.format("https://api.twitch.tv/helix/moderation/blocked_terms?broadcaster_id=%s&moderator_id=%s",
                 streamId,
-                api.localUserId);
+                id.userId);
         Map<String, String> data = new HashMap<>();
         data.put("text", text);
-        newApi.add(url, "POST", data, api.defaultToken, r -> {
+        newApi.add(url, "POST", data, id.token, r -> {
             BlockedTerms parsed = BlockedTerms.parse(r.text, streamId, streamName);
             if (parsed != null && !parsed.hasError() && parsed.data.size() == 1) {
                 listener.accept(parsed.data.get(0));
@@ -440,12 +450,12 @@ public class Requests {
         });
     }
     
-    public void removeBlockedTerm(BlockedTerm term, Consumer<BlockedTerm> listener) {
+    public void removeBlockedTerm(TwitchApi.Identity id, BlockedTerm term, Consumer<BlockedTerm> listener) {
         String url = String.format("https://api.twitch.tv/helix/moderation/blocked_terms?broadcaster_id=%s&moderator_id=%s&id=%s",
                 term.streamId,
-                api.localUserId,
+                id.userId,
                 term.id);
-        newApi.add(url, "DELETE", api.defaultToken, r -> {
+        newApi.add(url, "DELETE", id.token, r -> {
             if (r.responseCode == 204) {
                 listener.accept(term);
             }
@@ -482,10 +492,10 @@ public class Requests {
         });
     }
     
-    public void createClip(String userId) {
+    public void createClip(TwitchApi.Identity id, String userId) {
         String url = makeUrl("https://api.twitch.tv/helix/clips",
                              "broadcaster_id", userId);
-        newApi.add(url, "POST", api.defaultToken, r -> {
+        newApi.add(url, "POST", id.token, r -> {
             String error = null;
             if (r.responseCode == 202) {
                 String editUrl = Parsing.getClipUrl(r.text);
@@ -522,9 +532,9 @@ public class Requests {
         });
     }
     
-    public void sendAnnouncement(String streamId, String message, String color) {
+    public void sendAnnouncement(TwitchApi.Identity id, String streamId, String message, String color) {
         String url = String.format("https://api.twitch.tv/helix/chat/announcements?broadcaster_id=%s&moderator_id=%s",
-                streamId, api.localUserId);
+                streamId, id.userId);
         if (StringUtil.isNullOrEmpty(color)) {
             color = "primary";
         }
@@ -532,7 +542,7 @@ public class Requests {
                 "message", message,
                 "color", StringUtil.toLowerCase(color)
         );
-        newApi.add(url, "POST", json, api.defaultToken, r -> {
+        newApi.add(url, "POST", json, id.token, r -> {
             if (r.responseCode == 204) {
                 // All fine
             }
@@ -548,10 +558,10 @@ public class Requests {
         });
     }
     
-    public void ban(String streamId, String targetId, int length, String reason, SimpleRequestResultListener listener) {
+    public void ban(TwitchApi.Identity id, String streamId, String targetId, int length, String reason, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/bans",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId);
+                "moderator_id", id.userId);
         
         JSONObject data = new JSONObject();
         data.put("user_id", targetId);
@@ -561,89 +571,89 @@ public class Requests {
         }
         JSONObject json = new JSONObject();
         json.put("data", data);
-        newApi.add(url, "POST", json.toJSONString(), api.defaultToken, r -> {
+        newApi.add(url, "POST", json.toJSONString(), id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void unban(String streamId, String targetId, SimpleRequestResultListener listener) {
+    public void unban(TwitchApi.Identity id, String streamId, String targetId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/bans",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId,
+                "moderator_id", id.userId,
                 "user_id", targetId);
-        newApi.add(url, "DELETE", api.defaultToken, r -> {
+        newApi.add(url, "DELETE", id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void deleteMsg(String streamId, String msgId, SimpleRequestResultListener listener) {
+    public void deleteMsg(TwitchApi.Identity id, String streamId, String msgId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/chat",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId);
+                "moderator_id", id.userId);
         if (!StringUtil.isNullOrEmpty(msgId)) {
             url += "&message_id="+msgId;
         }
-        newApi.add(url, "DELETE", api.defaultToken, r -> {
+        newApi.add(url, "DELETE", id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void shoutout(String streamId, String targetId, SimpleRequestResultListener listener) {
+    public void shoutout(TwitchApi.Identity id, String streamId, String targetId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/chat/shoutouts",
                 "from_broadcaster_id", streamId,
-                "moderator_id", api.localUserId,
+                "moderator_id", id.userId,
                 "to_broadcaster_id", targetId);
-        newApi.add(url, "POST", api.defaultToken, r -> {
+        newApi.add(url, "POST", id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void warn(String streamId, String targetId, String reason, SimpleRequestResultListener listener) {
+    public void warn(TwitchApi.Identity id, String streamId, String targetId, String reason, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/warnings",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId);
+                "moderator_id", id.userId);
         JSONObject data = new JSONObject();
         data.put("user_id", targetId);
         data.put("reason", reason);
         JSONObject json = new JSONObject();
         json.put("data", data);
-        newApi.add(url, "POST", json.toJSONString(), api.defaultToken, r -> {
+        newApi.add(url, "POST", json.toJSONString(), id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void setVip(String streamId, String targetId, boolean add, SimpleRequestResultListener listener) {
+    public void setVip(TwitchApi.Identity id, String streamId, String targetId, boolean add, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/channels/vips",
                 "broadcaster_id", streamId,
                 "user_id", targetId);
-        newApi.add(url, add ? "POST" : "DELETE", api.defaultToken, r -> {
+        newApi.add(url, add ? "POST" : "DELETE", id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void setModerator(String streamId, String targetId, boolean add, SimpleRequestResultListener listener) {
+    public void setModerator(TwitchApi.Identity id, String streamId, String targetId, boolean add, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/moderators",
                 "broadcaster_id", streamId,
                 "user_id", targetId);
-        newApi.add(url, add ? "POST" : "DELETE", api.defaultToken, r -> {
+        newApi.add(url, add ? "POST" : "DELETE", id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void getModerators(String streamId, SimpleRequestResultListener listener) {
+    public void getModerators(TwitchApi.Identity id, String streamId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/moderators",
                 "broadcaster_id", streamId,
                 "first", "100");
-        newApi.add(url, "GET", api.defaultToken, r -> {
+        newApi.add(url, "GET", id.token, r -> {
             handleModerators(r, listener, "moderators");
         });
     }
     
-    public void getVips(String streamId, SimpleRequestResultListener listener) {
+    public void getVips(TwitchApi.Identity id, String streamId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/channels/vips",
                 "broadcaster_id", streamId,
                 "first", "100");
-        newApi.add(url, "GET", api.defaultToken, r -> {
+        newApi.add(url, "GET", id.token, r -> {
             handleModerators(r, listener, "VIPs");
         });
     }
@@ -663,19 +673,19 @@ public class Requests {
         }
     }
     
-    public void startRaid(String streamId, String targetId, SimpleRequestResultListener listener) {
+    public void startRaid(TwitchApi.Identity id, String streamId, String targetId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/raids",
                 "from_broadcaster_id", streamId,
                 "to_broadcaster_id", targetId);
-        newApi.add(url, "POST", api.defaultToken, r -> {
+        newApi.add(url, "POST", id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void cancelRaid(String streamId, SimpleRequestResultListener listener) {
+    public void cancelRaid(TwitchApi.Identity id, String streamId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/raids",
                 "broadcaster_id", streamId);
-        newApi.add(url, "DELETE", api.defaultToken, r -> {
+        newApi.add(url, "DELETE", id.token, r -> {
             handleResult(r, listener);
         });
     }
@@ -690,21 +700,21 @@ public class Requests {
         });
     }
     
-    public void updateChatSettings(String streamId, Object[] data, SimpleRequestResultListener listener) {
+    public void updateChatSettings(TwitchApi.Identity id, String streamId, Object[] data, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/chat/settings",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId);
+                "moderator_id", id.userId);
         String json = JSONUtil.listMapToJSON(data);
-        newApi.add(url, "PATCH", json, api.defaultToken, r -> {
+        newApi.add(url, "PATCH", json, id.token, r -> {
             handleResult(r, listener);
         });
     }
     
-    public void setColor(String color, SimpleRequestResultListener listener) {
+    public void setColor(TwitchApi.Identity id, String color, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/chat/color",
-                "user_id", api.localUserId,
+                "user_id", id.userId,
                 "color", makeColor(color));
-        newApi.add(url, "PUT", api.defaultToken, r -> {
+        newApi.add(url, "PUT", id.token, r -> {
             handleResult(r, listener);
         });
     }
@@ -735,15 +745,15 @@ public class Requests {
     }
     
     @SuppressWarnings("unchecked") // JSONObject
-    public void setShieldMode(String stream, String streamId, boolean enabled, SimpleRequestResultListener listener) {
+    public void setShieldMode(TwitchApi.Identity id, String stream, String streamId, boolean enabled, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/shield_mode",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId);
+                "moderator_id", id.userId);
         JSONObject data = new JSONObject();
         data.put("is_active", enabled);
 //        JSONObject json = new JSONObject();
 //        json.put("data", data);
-        newApi.add(url, "PUT", data.toJSONString(), api.defaultToken, r -> {
+        newApi.add(url, "PUT", data.toJSONString(), id.token, r -> {
             handleResult(r, listener);
             Parsing.ShieldModeStatus status = Parsing.ShieldModeStatus.decode(r.text, stream);
             if (status != null) {
@@ -754,11 +764,11 @@ public class Requests {
         });
     }
     
-    public void getShieldMode(String stream, String streamId, String requestId) {
+    public void getShieldMode(TwitchApi.Identity id, String stream, String streamId, String requestId) {
         String url = makeUrl("https://api.twitch.tv/helix/moderation/shield_mode",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId);
-        newApi.add(url, "GET", api.defaultToken, r -> {
+                "moderator_id", id.userId);
+        newApi.add(url, "GET", id.token, r -> {
             Parsing.ShieldModeStatus status = Parsing.ShieldModeStatus.decode(r.text, stream);
             if (status != null) {
                 api.resultManager.inform(ResultManager.Type.SHIELD_MODE_RESULT, (ShieldModeResult l) -> {
@@ -779,11 +789,11 @@ public class Requests {
         });
     }
     
-    public void getPinnedMessage(String stream, String streamId, Consumer<PinnedMessage> optionalListener) {
+    public void getPinnedMessage(TwitchApi.Identity id, String stream, String streamId, Consumer<PinnedMessage> optionalListener) {
         String url = makeUrl("https://api.twitch.tv/helix/chat/pins",
                              "broadcaster_id", streamId,
-                             "moderator_id", api.localUserId);
-        newApi.add(url, "GET", api.defaultToken, r -> {
+                             "moderator_id", id.userId);
+        newApi.add(url, "GET", id.token, r -> {
             // Must not return null
             switch (r.responseCode) {
                 case 200:
@@ -807,35 +817,35 @@ public class Requests {
         });
     }
     
-    public void updatePinnedMessage(String stream, String streamId, String msgId, long seconds, boolean update, SimpleRequestResultListener listener) {
+    public void updatePinnedMessage(TwitchApi.Identity id, String stream, String streamId, String msgId, long seconds, boolean update, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/chat/pins",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId,
+                "moderator_id", id.userId,
                 "message_id", msgId,
                 "duration_seconds", String.valueOf(seconds));
         if (seconds <= 0) {
             url = makeUrl("https://api.twitch.tv/helix/chat/pins",
                     "broadcaster_id", streamId,
-                    "moderator_id", api.localUserId,
+                    "moderator_id", id.userId,
                     "message_id", msgId);
         }
-        newApi.add(url, update ? "PATCH" : "PUT", api.defaultToken, r -> {
+        newApi.add(url, update ? "PATCH" : "PUT", id.token, r -> {
             handleResult(r, listener);
             if (r.responseCode == 204) {
-                getPinnedMessage(stream, streamId, null);
+                getPinnedMessage(id, stream, streamId, null);
             }
         });
     }
     
-    public void deletePinnedMessage(String stream, String streamId, String msgId, SimpleRequestResultListener listener) {
+    public void deletePinnedMessage(TwitchApi.Identity id, String stream, String streamId, String msgId, SimpleRequestResultListener listener) {
         String url = makeUrl("https://api.twitch.tv/helix/chat/pins",
                 "broadcaster_id", streamId,
-                "moderator_id", api.localUserId,
+                "moderator_id", id.userId,
                 "message_id", msgId);
-        newApi.add(url, "DELETE", api.defaultToken, r -> {
+        newApi.add(url, "DELETE", id.token, r -> {
             handleResult(r, listener);
             if (r.responseCode == 204) {
-                getPinnedMessage(stream, streamId, null);
+                getPinnedMessage(id, stream, streamId, null);
             }
         });
     }
@@ -896,16 +906,16 @@ public class Requests {
     // Chat / Emoticons
     //=================
     
-    protected void sendChatMessage(String channelId, String message, String replyToMsgId, Consumer<SendMessageResult> listener) {
+    protected void sendChatMessage(TwitchApi.Identity id, String channelId, String message, String replyToMsgId, Consumer<SendMessageResult> listener) {
         String url = "https://api.twitch.tv/helix/chat/messages";
         Map<String, String> data = new HashMap<>();
         data.put("broadcaster_id", channelId);
-        data.put("sender_id", api.localUserId);
+        data.put("sender_id", id.userId);
         data.put("message", message);
         if (replyToMsgId != null) {
             data.put("reply_parent_message_id", replyToMsgId);
         }
-        newApi.add(url, "POST", data, api.defaultToken, r -> {
+        newApi.add(url, "POST", data, id.token, r -> {
             if (r.responseCode == 200) {
                 listener.accept(SendMessageResult.parse(r.text));
             }

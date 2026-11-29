@@ -321,6 +321,53 @@ public class TwitchApi {
     // Token
     //======
     
+    /**
+     * Token and user id to perform requests with on behalf of a user, which
+     * may be an additional account instead of the main account.
+     */
+    public static class Identity {
+
+        public final String token;
+        public final String userId;
+
+        public Identity(String token, String userId) {
+            this.token = token;
+            this.userId = userId;
+        }
+
+    }
+
+    private volatile java.util.function.Function<String, Identity> identityProvider;
+
+    /**
+     * Set which identity to use for requests in a channel.
+     *
+     * @param provider Receives the stream name and returns the identity, or
+     * null to use the main account
+     */
+    public void setIdentityProvider(java.util.function.Function<String, Identity> provider) {
+        this.identityProvider = provider;
+    }
+
+    /**
+     * The identity to use for requests acting on behalf of the user in the
+     * given stream.
+     *
+     * @param stream The stream name (may be null)
+     * @return The identity of the account the channel is joined with, or of
+     * the main account
+     */
+    public Identity getIdentity(String stream) {
+        java.util.function.Function<String, Identity> provider = identityProvider;
+        if (stream != null && provider != null) {
+            Identity result = provider.apply(stream);
+            if (result != null) {
+                return result;
+            }
+        }
+        return new Identity(defaultToken, localUserId);
+    }
+
     public void setToken(String token) {
         this.defaultToken = token;
     }
@@ -473,13 +520,13 @@ public class TwitchApi {
             }
             else {
                 String streamId = r.getId(streamName);
-                requests.addBlockedTerm(streamId, streamName, text, listener);
+                requests.addBlockedTerm(getIdentity(streamName), streamId, streamName, text, listener);
             }
         }, streamName);
     }
     
     public void removeBlockedTerm(BlockedTerm term, Consumer<BlockedTerm> listener) {
-        requests.removeBlockedTerm(term, listener);
+        requests.removeBlockedTerm(getIdentity(term.streamLogin), term, listener);
     }
     
     //-------------
@@ -491,7 +538,7 @@ public class TwitchApi {
             if (r.hasError()) {
                 resultListener.runCommercialResult(stream, "Failed to resolve id", RequestResultCode.UNKNOWN);
             } else {
-                requests.runCommercial(r.getId(stream), stream, length);
+                requests.runCommercial(getIdentity(stream), r.getId(stream), stream, length);
             }
         }, stream);
     }
@@ -549,7 +596,7 @@ public class TwitchApi {
             if (r.hasError()) {
                 resultManager.inform(ResultManager.Type.CREATE_CLIP, (CreateClipResult l) -> l.result(null, null, "Failed to resolve channel id"));
             } else {
-                requests.createClip(r.getId(stream));
+                requests.createClip(getIdentity(stream), r.getId(stream));
             }
         }, stream);
     }
@@ -563,7 +610,7 @@ public class TwitchApi {
             if (r.hasError()) {
                 resultListener.errorMessage("Failed to resolve channel id");
             } else {
-                requests.sendAnnouncement(r.getId(stream), message, color);
+                requests.sendAnnouncement(getIdentity(stream), r.getId(stream), message, color);
             }
         }, stream);
     }
@@ -573,7 +620,7 @@ public class TwitchApi {
             if (r.hasError()) {
                 listener.accept(new SendMessageResult(false, null, "Failed to resolve channel id"));
             } else {
-                requests.sendChatMessage(r.getId(stream), message, replyToMsgId, listener);
+                requests.sendChatMessage(getIdentity(stream), r.getId(stream), message, replyToMsgId, listener);
             }
         }, stream);
     }
@@ -592,55 +639,55 @@ public class TwitchApi {
     
     public void ban(User targetUser, int length, String reason, SimpleRequestResultListener listener) {
         runWithUserIds(targetUser, listener, (streamId, targetId) -> {
-            requests.ban(streamId, targetId, length, reason, listener);
+            requests.ban(getIdentity(targetUser.getStream()), streamId, targetId, length, reason, listener);
         });
     }
     
     public void unban(User targetUser, SimpleRequestResultListener listener) {
         runWithUserIds(targetUser, listener, (streamId, targetId) -> {
-            requests.unban(streamId, targetId, listener);
+            requests.unban(getIdentity(targetUser.getStream()), streamId, targetId, listener);
         });
     }
     
     public void deleteMsg(Room room, String msgId, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.deleteMsg(streamId, msgId, listener);
+            requests.deleteMsg(getIdentity(room.getStream()), streamId, msgId, listener);
         });
     }
     
     public void shoutout(User targetUser, SimpleRequestResultListener listener) {
         runWithUserIds(targetUser, listener, (streamId, targetId) -> {
-            requests.shoutout(streamId, targetId, listener);
+            requests.shoutout(getIdentity(targetUser.getStream()), streamId, targetId, listener);
         });
     }
     
     public void warn(User targetUser, String reason, SimpleRequestResultListener listener) {
         runWithUserIds(targetUser, listener, (streamId, targetId) -> {
-            requests.warn(streamId, targetId, reason, listener);
+            requests.warn(getIdentity(targetUser.getStream()), streamId, targetId, reason, listener);
         });
     }
     
     public void setVip(User targetUser, boolean add, SimpleRequestResultListener listener) {
         runWithUserIds(targetUser, listener, (streamId, targetId) -> {
-            requests.setVip(streamId, targetId, add, listener);
+            requests.setVip(getIdentity(targetUser.getStream()), streamId, targetId, add, listener);
         });
     }
     
     public void setModerator(User targetUser, boolean add, SimpleRequestResultListener listener) {
         runWithUserIds(targetUser, listener, (streamId, targetId) -> {
-            requests.setModerator(streamId, targetId, add, listener);
+            requests.setModerator(getIdentity(targetUser.getStream()), streamId, targetId, add, listener);
         });
     }
     
     public void requestModerators(Room room, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.getModerators(streamId, listener);
+            requests.getModerators(getIdentity(room.getStream()), streamId, listener);
         });
     }
     
     public void requestVips(Room room, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.getVips(streamId, listener);
+            requests.getVips(getIdentity(room.getStream()), streamId, listener);
         });
     }
     
@@ -650,20 +697,20 @@ public class TwitchApi {
                 listener.accept(SimpleRequestResult.error("Invalid username"));
             }
             else {
-                requests.startRaid(r.getId(room.getStream()), r.getId(targetUsername), listener);
+                requests.startRaid(getIdentity(room.getStream()), r.getId(room.getStream()), r.getId(targetUsername), listener);
             }
         }, room.getStream(), targetUsername);
     }
     
     public void cancelRaid(Room room, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.cancelRaid(streamId, listener);
+            requests.cancelRaid(getIdentity(room.getStream()), streamId, listener);
         });
     }
     
     public void setShieldMode(Room room, boolean enabled, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.setShieldMode(room.getStream(), streamId, enabled, listener);
+            requests.setShieldMode(getIdentity(room.getStream()), room.getStream(), streamId, enabled, listener);
         });
     }
     
@@ -673,13 +720,13 @@ public class TwitchApi {
             int options = CachedBulkManager.ASAP | CachedBulkManager.UNIQUE;
             m.query(null, options, new Req(requestId, () -> {
                 runWithStreamId(room, null, streamId -> {
-                    requests.getShieldMode(room.getStream(), streamId, requestId);
+                    requests.getShieldMode(getIdentity(room.getStream()), room.getStream(), streamId, requestId);
                 });
             }));
         }
         else {
             runWithStreamId(room, null, streamId -> {
-                requests.getShieldMode(room.getStream(), streamId, requestId);
+                requests.getShieldMode(getIdentity(room.getStream()), room.getStream(), streamId, requestId);
             });
         }
     }
@@ -701,7 +748,18 @@ public class TwitchApi {
     }
     
     public void setColor(String color, SimpleRequestResultListener listener) {
-        requests.setColor(color, listener);
+        setColor(null, color, listener);
+    }
+
+    /**
+     * Change the chat color of the account the given channel is joined with.
+     *
+     * @param room The channel (may be null for the main account)
+     * @param color The color
+     * @param listener
+     */
+    public void setColor(Room room, String color, SimpleRequestResultListener listener) {
+        requests.setColor(getIdentity(room != null ? room.getStream() : null), color, listener);
     }
     
     public static final String CHAT_SETTINGS_EMOTEONLY = "emote_mode";
@@ -714,7 +772,7 @@ public class TwitchApi {
     
     public void updateChatSettings(Room room, SimpleRequestResultListener listener, Object... data) {
         runWithStreamId(room, listener, streamId -> {
-            requests.updateChatSettings(streamId, data, listener);
+            requests.updateChatSettings(getIdentity(room.getStream()), streamId, data, listener);
         });
     }
     
@@ -806,26 +864,26 @@ public class TwitchApi {
             if (r.hasError()) {
                 resultListener.errorMessage("Failed to resolve channel id");
             } else {
-                requests.getPinnedMessage(stream, r.getId(stream), optionalListener);
+                requests.getPinnedMessage(getIdentity(stream), stream, r.getId(stream), optionalListener);
             }
         }, stream);
     }
     
     public void pinMessage(Room room, String msgId, long durationSeconds, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.updatePinnedMessage(room.getStream(), streamId, msgId, durationSeconds, false, listener);
+            requests.updatePinnedMessage(getIdentity(room.getStream()), room.getStream(), streamId, msgId, durationSeconds, false, listener);
         });
     }
     
     public void updatePinnedMessage(Room room, String msgId, long durationSeconds, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.updatePinnedMessage(room.getStream(), streamId, msgId, durationSeconds, true, listener);
+            requests.updatePinnedMessage(getIdentity(room.getStream()), room.getStream(), streamId, msgId, durationSeconds, true, listener);
         });
     }
     
     public void deletePinnedMessage(Room room, String msgId, SimpleRequestResultListener listener) {
         runWithStreamId(room, listener, streamId -> {
-            requests.deletePinnedMessage(room.getStream(), streamId, msgId, listener);
+            requests.deletePinnedMessage(getIdentity(room.getStream()), room.getStream(), streamId, msgId, listener);
         });
     }
     

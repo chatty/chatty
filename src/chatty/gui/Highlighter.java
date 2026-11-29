@@ -60,6 +60,13 @@ public class Highlighter {
     private final List<HighlightItem> items = new ArrayList<>();
     private final List<HighlightItem> blacklistItems = new ArrayList<>();
     private HighlightItem usernameItem;
+    private String username;
+    
+    /**
+     * Own name items for additional accounts (channels joined with another
+     * account have a different local user).
+     */
+    private final Map<String, HighlightItem> otherUsernameItems = new HashMap<>();
     private HighlightItem lastMatchItem;
     private List<HighlightItem> lastMatchItems;
     private Color lastMatchColor;
@@ -140,6 +147,7 @@ public class Highlighter {
      * @param username 
      */
     public void setUsername(String username) {
+        this.username = username;
         if (username == null) {
             usernameItem = null;
         }
@@ -151,6 +159,24 @@ public class Highlighter {
                 usernameItem = null;
             }
         }
+    }
+    
+    /**
+     * The own name item for the account of the given local user, which may be
+     * an additional account in some channels.
+     * 
+     * @param localUser The local user of the channel (may be null)
+     * @return The item, may be null
+     */
+    private HighlightItem getUsernameItem(User localUser) {
+        if (localUser == null || usernameItem == null
+                || localUser.getName().equals(username)) {
+            return usernameItem;
+        }
+        return otherUsernameItems.computeIfAbsent(localUser.getName(), name -> {
+            HighlightItem item = new HighlightItem("w:"+name, "noPresetsUsernameHighlight");
+            return item.hasError() ? null : item;
+        });
     }
     
     /**
@@ -309,13 +335,14 @@ public class Highlighter {
         lastTextMatches = null;
         
         // Try to match own name first (if enabled)
+        HighlightItem nameItem = getUsernameItem(localUser);
         if (highlightUsername
-                && usernameItem != null
+                && nameItem != null
                 && (blacklist == null || !blacklist.block)
                 && !ignored
-                && usernameItem.matches(type, text, -1, -1, blacklist, channel, ab, user, localUser, tags)) {
-            fillLastMatchVariables(usernameItem, text, -1, -1, null);
-            addMatch(user, usernameItem);
+                && nameItem.matches(type, text, -1, -1, blacklist, channel, ab, user, localUser, tags)) {
+            fillLastMatchVariables(nameItem, text, -1, -1, null);
+            addMatch(user, nameItem);
             return true;
         }
         

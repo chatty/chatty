@@ -411,7 +411,7 @@ public class TwitchCommands {
         commands.add("color", p -> {
             Commands.CommandParsedArgs args = p.parsedArgs(1, 1);
             simpleCommand(client, p, args, listener -> {
-                api.setColor(args.get(0), listener);
+                api.setColor(p.getRoom(), args.get(0), listener);
             }, () -> args.get(0));
         });
         //--------------------------

@@ -368,6 +368,15 @@ public class TwitchClient {
         
         accounts = new AccountManager(settings);
         c = new ConnectionManager(new Messages(), settings, roomManager, accounts);
+        // API requests in channels joined with an additional account use it
+        api.setIdentityProvider(stream -> {
+            String account = c.getAccount(Helper.toChannel(stream));
+            AccountManager.Account accountData = accounts.getAccount(account);
+            if (accountData != null) {
+                return new TwitchApi.Identity(accountData.token, accountData.userId);
+            }
+            return null;
+        });
         c.setUserSettings(new User.UserSettings(
                 settings.getInt("userDialogMessageLimit"),
                 usercolorManager, addressbook, usericonManager));
