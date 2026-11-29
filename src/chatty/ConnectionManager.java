@@ -204,7 +204,8 @@ public class ConnectionManager {
             }
             for (Map.Entry<String, Set<String>> entry : pendingJoins.entrySet()) {
                 if (entry.getValue().contains(channel)) {
-                    return entry.getKey();
+                    // Empty key is the main account
+                    return entry.getKey().isEmpty() ? null : entry.getKey();
                 }
             }
         }
@@ -459,7 +460,16 @@ public class ConnectionManager {
         listener.onUserlistCleared(channel);
         disconnectIfUnused(from);
         if (toAccount.isEmpty()) {
-            main.joinChannel(channel);
+            if (main.isRegistered()) {
+                main.joinChannel(channel);
+            }
+            else {
+                // Wait for the main connection (key "" for main account)
+                synchronized (alts) {
+                    pendingJoins.computeIfAbsent("", k -> new LinkedHashSet<>()).add(channel);
+                }
+                info(channel, Language.getString("accounts.joinWhenConnected"));
+            }
         }
         else {
             join(toAccount, Collections.singleton(channel), false);
@@ -975,6 +985,7 @@ public class ConnectionManager {
         public void onRegistered() {
             if (isMain()) {
                 listener.onRegistered();
+                joinPending("", conn);
             }
             else {
                 joinPending(account, conn);
