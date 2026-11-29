@@ -317,7 +317,7 @@ public class UpdateDialog extends JDialog {
             b.append("</li>");
         }
         b.append("<li>");
-        b.append("[url:https://tduva.com/chatty/checksums/v").append(release.getVersion()).append(" View download checksums]");
+        b.append("[url:").append(GitHub.getReleasePageUrl(release)).append(" View release page (with checksums)]");
         b.append("</li>");
         b.append("</ul>");
         
