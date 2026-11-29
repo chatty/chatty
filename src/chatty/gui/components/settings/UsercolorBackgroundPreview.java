@@ -2,6 +2,7 @@
 package chatty.gui.components.settings;
 
 import chatty.gui.NamedColor;
+import chatty.lang.Language;
 import chatty.util.colors.ColorCorrectionNew;
 import chatty.util.colors.HtmlColors;
 import java.awt.BorderLayout;
@@ -32,7 +33,7 @@ public class UsercolorBackgroundPreview extends JDialog {
     public UsercolorBackgroundPreview(Window parent) {
         super(parent);
         
-        setTitle("Usercolor Correction Preview");
+        setTitle(Language.getString("settings.usercolors.correctionPreview"));
         
         JPanel main = new JPanel(new GridBagLayout());
         

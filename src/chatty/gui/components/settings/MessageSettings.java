@@ -108,14 +108,14 @@ public class MessageSettings extends SettingsPanel {
                 d.makeGbc(2, 1, 2, 1, GridBagConstraints.WEST));
 
         // Combining Characters
-        JLabel combiningCharsLabel = new JLabel("Filter combining chars:");
+        JLabel combiningCharsLabel = SettingsUtil.createLabel("filterCombiningCharacters");
         otherSettingsPanel.add(combiningCharsLabel,
                 d.makeGbc(0, 2, 1, 1));
 
         Map<Long, String> filterSetting = new LinkedHashMap<>();
-        filterSetting.put(Long.valueOf(Helper.FILTER_COMBINING_CHARACTERS_OFF), "Off");
-        filterSetting.put(Long.valueOf(Helper.FILTER_COMBINING_CHARACTERS_LENIENT), "Lenient");
-        filterSetting.put(Long.valueOf(Helper.FILTER_COMBINING_CHARACTERS_STRICT), "Strict");
+        filterSetting.put(Long.valueOf(Helper.FILTER_COMBINING_CHARACTERS_OFF), Language.getString("settings.general.off"));
+        filterSetting.put(Long.valueOf(Helper.FILTER_COMBINING_CHARACTERS_LENIENT), Language.getString("settings.filterCombiningCharacters.option.lenient"));
+        filterSetting.put(Long.valueOf(Helper.FILTER_COMBINING_CHARACTERS_STRICT), Language.getString("settings.filterCombiningCharacters.option.strict"));
         ComboLongSetting filterCombiningCharacters = new ComboLongSetting(filterSetting);
         combiningCharsLabel.setLabelFor(filterCombiningCharacters);
         d.addLongSetting("filterCombiningCharacters", filterCombiningCharacters);
@@ -131,8 +131,8 @@ public class MessageSettings extends SettingsPanel {
     
     public static JPanel createTimestampPanel(SettingsDialog d, String setting) {
         final Map<String,String> timestampOptions = new LinkedHashMap<>();
-        timestampOptions.put("off", "Off");
-        timestampOptions.put("", "Empty (Space)");
+        timestampOptions.put("off", Language.getString("settings.general.off"));
+        timestampOptions.put("", Language.getString("settings.timestamp.option.empty"));
         addTimestampFormat(timestampOptions, "[HH:mm:ss]");
         addTimestampFormat(timestampOptions, "[HH:mm]");
         addTimestampFormat(timestampOptions, "HH:mm:ss");
@@ -219,7 +219,7 @@ public class MessageSettings extends SettingsPanel {
             
             // Time
             Map<String, String> timeFormatOptions = new LinkedHashMap<>();
-            timeFormatOptions.put("", "<none>");
+            timeFormatOptions.put("", Language.getString("settings.timestamp.none"));
             for (String format : TIME_FORMATS) {
                 if (!format.isEmpty()) {
                     addTimestampFormat(timeFormatOptions, format);
@@ -229,7 +229,7 @@ public class MessageSettings extends SettingsPanel {
             
             // Date
             Map<String, String> dateFormatOptions = new LinkedHashMap<>();
-            dateFormatOptions.put("", "<none>");
+            dateFormatOptions.put("", Language.getString("settings.timestamp.none"));
             for (String format : DATE_FORMATS) {
                 if (!format.isEmpty()) {
                     addTimestampFormat(dateFormatOptions, format);
@@ -239,38 +239,38 @@ public class MessageSettings extends SettingsPanel {
             
             // Uptime
             Map<String, String> uptimeFormatOptions = new LinkedHashMap<>();
-            uptimeFormatOptions.put("", "<none>");
-            uptimeFormatOptions.put("'{|,uptime}'", "With space");
-            uptimeFormatOptions.put("'{|,uptime:t}'", "Without space");
-            uptimeFormatOptions.put("'{|,uptime:p}'", "With space (with Picnic)");
-            uptimeFormatOptions.put("'{|,uptime:tp}'", "Without space (with Picnic)");
-            uptimeFormatOptions.put("'{|,uptime:c}'", "Clock style");
+            uptimeFormatOptions.put("", Language.getString("settings.timestamp.none"));
+            uptimeFormatOptions.put("'{|,uptime}'", Language.getString("settings.timestamp.uptime.withSpace"));
+            uptimeFormatOptions.put("'{|,uptime:t}'", Language.getString("settings.timestamp.uptime.withoutSpace"));
+            uptimeFormatOptions.put("'{|,uptime:p}'", Language.getString("settings.timestamp.uptime.withSpacePicnic"));
+            uptimeFormatOptions.put("'{|,uptime:tp}'", Language.getString("settings.timestamp.uptime.withoutSpacePicnic"));
+            uptimeFormatOptions.put("'{|,uptime:c}'", Language.getString("settings.timestamp.uptime.clock"));
             uptime = new ComboStringSetting(uptimeFormatOptions);
             
             // Before
             Map<String, String> beforeOptions = new LinkedHashMap<>();
-            beforeOptions.put("", "<none>");
+            beforeOptions.put("", Language.getString("settings.timestamp.none"));
             for (String option : BEFORE) {
-                beforeOptions.put(option, option.replace(" ", "<space>"));
+                beforeOptions.put(option, option.replace(" ", Language.getString("settings.timestamp.space")));
             }
             before = new ComboStringSetting(beforeOptions);
             
             // After
             Map<String, String> afterOptions = new LinkedHashMap<>();
-            afterOptions.put("", "<none>");
+            afterOptions.put("", Language.getString("settings.timestamp.none"));
             for (String option : AFTER) {
-                afterOptions.put(option, option.replace(" ", "<space>"));
+                afterOptions.put(option, option.replace(" ", Language.getString("settings.timestamp.space")));
             }
             after = new ComboStringSetting(afterOptions);
             
             // Stream Status
             Map<Long, String> streamStatusOptions = new LinkedHashMap<>();
-            streamStatusOptions.put(-1L, "Stream Offline");
-            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(8), "Live 8 minutes");
-            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(50), "Live 50 minutes");
-            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(62), "Live 62 minutes");
-            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(70), "Live 70 minutes");
-            streamStatusOptions.put(TimeUnit.HOURS.toMillis(40), "Live 40 hours");
+            streamStatusOptions.put(-1L, Language.getString("settings.timestamp.preview.offline"));
+            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(8), Language.getString("settings.timestamp.preview.liveMinutes", 8));
+            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(50), Language.getString("settings.timestamp.preview.liveMinutes", 50));
+            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(62), Language.getString("settings.timestamp.preview.liveMinutes", 62));
+            streamStatusOptions.put(TimeUnit.MINUTES.toMillis(70), Language.getString("settings.timestamp.preview.liveMinutes", 70));
+            streamStatusOptions.put(TimeUnit.HOURS.toMillis(40), Language.getString("settings.timestamp.preview.liveHours", 40));
             streamStatus = new ComboLongSetting(streamStatusOptions);
             streamStatus.setSettingValue(TimeUnit.MINUTES.toMillis(70));
             
@@ -317,15 +317,15 @@ public class MessageSettings extends SettingsPanel {
             // Labels
             gbc = GuiUtil.makeGbc(0, 1, 1, 1, GridBagConstraints.CENTER);
             gbc.insets = new Insets(5,0,0,0);
-            add(new JLabel("Prefix"), gbc);
+            add(new JLabel(Language.getString("settings.timestamp.prefix")), gbc);
             gbc.gridx++;
-            add(new JLabel("Date"), gbc);
+            add(new JLabel(Language.getString("settings.timestamp.date")), gbc);
             gbc.gridx++;
-            add(new JLabel("Time"), gbc);
+            add(new JLabel(Language.getString("settings.timestamp.time")), gbc);
             gbc.gridx++;
-            add(new JLabel("Stream Uptime"), gbc);
+            add(new JLabel(Language.getString("settings.timestamp.uptime")), gbc);
             gbc.gridx++;
-            add(new JLabel("Suffix"), gbc);
+            add(new JLabel(Language.getString("settings.timestamp.suffix")), gbc);
             
             // Selection
             gbc = GuiUtil.makeGbc(0, 2, 1, 1);
@@ -433,7 +433,7 @@ public class MessageSettings extends SettingsPanel {
                 
                 preview.setText(format.make2(System.currentTimeMillis(), info));
             } catch (Exception ex) {
-                preview.setText("Invalid format");
+                preview.setText(Language.getString("settings.timestamp.invalidFormat"));
             }
         }
         

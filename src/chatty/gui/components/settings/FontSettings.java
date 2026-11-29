@@ -144,7 +144,7 @@ public class FontSettings extends SettingsPanel {
             d.makeGbc(0, 5, 1, 1, GridBagConstraints.EAST));
         
         Map<Long, String> bottomMarginDef = new LinkedHashMap<>();
-        bottomMarginDef.put((long)-1, "Auto");
+        bottomMarginDef.put((long)-1, Language.getString("settings.general.auto"));
         for (int i=0;i<=20;i+=1) {
             bottomMarginDef.put((long)i, String.valueOf(i)+" px");
         }

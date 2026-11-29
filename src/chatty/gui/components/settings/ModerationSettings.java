@@ -59,11 +59,11 @@ public class ModerationSettings extends SettingsPanel {
         modInfoPanel.add(d.addSimpleBooleanSetting("showActionBy"),
                 d.makeGbc(0, 4, 3, 1, GridBagConstraints.WEST));
         
-        modInfoPanel.add(d.addSimpleBooleanSetting("showAutoMod", "Show messages rejected by AutoMod", ""),
+        modInfoPanel.add(d.addSimpleBooleanSetting("showAutoMod"),
                 d.makeGbc(0, 5, 3, 1, GridBagConstraints.WEST));
         
         modInfoPanel.add(new JLabel(SettingConstants.HTML_PREFIX
-                + "Approve/deny AutoMod messages in chat through their context menu (right-click) or the User Dialog (left-click) or <code>Extra - AutoMod</code>."),
+                + Language.getString("settings.autoMod.info")),
                 d.makeGbc(1, 6, 2, 1, GridBagConstraints.CENTER));
 
         modInfoPanel.add(d.addSimpleBooleanSetting("showLowTrustInfo"),
@@ -155,7 +155,7 @@ public class ModerationSettings extends SettingsPanel {
         // All components added before this will be sub settings
         SettingsUtil.addSubsettings(repeatMsg, repeatMsgPanel.getComponents());
         
-        JButton testSim = new JButton("Test Similarity");
+        JButton testSim = new JButton(Language.getString("settings.testSimilarity.title"));
         GuiUtil.smallButtonInsets(testSim);
         testSim.addActionListener(e -> {
             new TestSimilarity(d, ignoredChars.getText()).setVisible(true);
@@ -163,7 +163,7 @@ public class ModerationSettings extends SettingsPanel {
         repeatMsgPanel.add(testSim,
                 SettingsDialog.makeGbc(2, 1, 2, 1, GridBagConstraints.EAST));
         
-        repeatMsgPanel.add(new LinkLabel("Tip: Add <code>config:repeatedmsg</code> to e.g. [help:Highlight Highlight] list to match on detected repetition.",
+        repeatMsgPanel.add(new LinkLabel(Language.getString("settings.repeatMsg.tip"),
                 d.getSettingsHelpLinkLabelListener()),
                 SettingsDialog.makeGbc(0, 6, 4, 1));
     }
@@ -185,9 +185,9 @@ public class ModerationSettings extends SettingsPanel {
         private static final Map<String, String> EXAMPLES = new LinkedHashMap<>();
         
         static {
-            EXAMPLES.put(DEFAULT_EXAMPLE_A+"|"+DEFAULT_EXAMPLE_B, "Default");
-            EXAMPLES.put("How is it going?|How is it going??????????", "Questionmarks");
-            EXAMPLES.put("Kappa Kappa Kappa Kappa FrankerZ Kappa Kappa Kappa Kappa|Kappa Kappa Kappa FrankerZ", "Emote Repetition");
+            EXAMPLES.put(DEFAULT_EXAMPLE_A+"|"+DEFAULT_EXAMPLE_B, Language.getString("status.default"));
+            EXAMPLES.put("How is it going?|How is it going??????????", Language.getString("settings.testSimilarity.example.questionmarks"));
+            EXAMPLES.put("Kappa Kappa Kappa Kappa FrankerZ Kappa Kappa Kappa Kappa|Kappa Kappa Kappa FrankerZ", Language.getString("settings.testSimilarity.example.emoteRepetition"));
             EXAMPLES.put("aa|aaaaaaaa", "aaaaaaa");
             EXAMPLES.put("How much wood could a woodchuck chuck if a woodchuck could chuck wood?|How much wood indeed?", "Wood?");
         }
@@ -199,7 +199,7 @@ public class ModerationSettings extends SettingsPanel {
         
         public TestSimilarity(Window parent, String ignoredCharsValue) {
             super(parent);
-            setTitle("Test Similarity");
+            setTitle(Language.getString("settings.testSimilarity.title"));
             
             setLayout(new GridBagLayout());
             
@@ -250,12 +250,12 @@ public class ModerationSettings extends SettingsPanel {
             
             JPanel ignorePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
             
-            ignorePanel.add(new JLabel("Ignored characters:"));
+            ignorePanel.add(new JLabel(Language.getString("settings.label.repeatMsgIgnored")));
             ignorePanel.add(ignoredChars);
             
-            JButton ignoredCharsLoad = new JButton("Reset");
+            JButton ignoredCharsLoad = new JButton(Language.getString("settings.general.reset"));
             ignoredCharsLoad.addActionListener(e -> ignoredChars.setText(ignoredCharsValue));
-            JButton ignoredCharsClear = new JButton("Clear");
+            JButton ignoredCharsClear = new JButton(Language.getString("settings.general.clear"));
             ignoredCharsClear.addActionListener(e -> ignoredChars.setText(null));
             
             GuiUtil.smallButtonInsets(ignoredCharsLoad);
@@ -275,7 +275,7 @@ public class ModerationSettings extends SettingsPanel {
             
             gbc = SettingsDialog.makeGbc(0, 4, 1, 1, GridBagConstraints.EAST);
             gbc.weightx = 1;
-            add(new JLabel("Examples:"), gbc);
+            add(new JLabel(Language.getString("settings.testSimilarity.examples")), gbc);
             ComboStringSetting selectExample = new ComboStringSetting(EXAMPLES);
             gbc = SettingsDialog.makeGbc(1, 4, 1, 1, GridBagConstraints.WEST);
             gbc.weightx = 1;
@@ -306,14 +306,9 @@ public class ModerationSettings extends SettingsPanel {
             int similarity = Math.round(StringUtil.getSimilarity(a, b) * 100);
             int similarity2 = Math.round(StringUtil.getSimilarity2(a, b) * 100);
             int lengthSimilarity = Math.round(StringUtil.getLengthSimilarity(a, b) * 100);
-            if (lengthSimilarity < similarity) {
-                label.setText(String.format("Strict: %s%%* - Lenient: %s%%",
-                        similarity, similarity2));
-            }
-            else {
-                label.setText(String.format("Strict: %s%% - Lenient: %s%%",
-                        similarity, similarity2));
-            }
+            String strict = similarity + "%" + (lengthSimilarity < similarity ? "*" : "");
+            label.setText(Language.getString("settings.testSimilarity.result",
+                    strict, similarity2 + "%"));
         }
         
     }

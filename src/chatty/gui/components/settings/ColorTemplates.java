@@ -209,7 +209,7 @@ public class ColorTemplates extends JPanel {
     
     private void addCurrentAsPreset() {
         String name = JOptionPane.showInputDialog(this,
-                "Enter name to save current colors:");
+                Language.getString("settings.colorPresets.enterName"));
         if (name != null) {
             Preset p = new Preset(name, getCurrentColors(), getCurrentBooleans());
             userPresets.add(p);

@@ -79,12 +79,12 @@ public class HighlighterTester extends JDialog implements StringEditor {
     
     private static final int MAX_INPUT_LENGTH = 50*1000;
 
-    private final static String TEST_PRESET = "Enter test text.";
-    private final static String TEST_PRESET_EXAMPLE = TEST_PRESET+" Example: ";
+    private final static String TEST_PRESET = Language.getString("settings.highlightTester.testPreset");
+    private final static String TEST_PRESET_EXAMPLE = TEST_PRESET+" "+Language.getString("settings.highlightTester.testPresetExample")+" ";
     
     private final JButton okButton = new JButton(Language.getString("dialog.button.save"));
     private final JButton cancelButton = new JButton(Language.getString("dialog.button.cancel"));
-    private final JButton addToBlacklistButton = new JButton("Add to Blacklist");
+    private final JButton addToBlacklistButton = new JButton(Language.getString("settings.highlightTester.addToBlacklist"));
     private final JTextField itemValue = new JTextField(40);
     private final JTextField blacklistValue = new JTextField(40);
     private final JTextPane testInput = new JTextPane();
@@ -120,7 +120,7 @@ public class HighlighterTester extends JDialog implements StringEditor {
         super(owner);
         this.type = type;
         
-        setTitle("Test and Edit");
+        setTitle(Language.getString("settings.highlightTester.title"));
         
         // Styles
         StyleConstants.setBackground(matchAttr1, Color.BLUE);
@@ -141,12 +141,13 @@ public class HighlighterTester extends JDialog implements StringEditor {
         
         gbc = GuiUtil.makeGbc(0, 1, 1, 1, GridBagConstraints.WEST);
         gbc.insets = new Insets(10, 5, 0, 5);
-        main.add(new JLabel("Full "+type+" item:"),
+        String typeLabel = Language.getStringNull("settings.highlightTester.type."+type);
+        main.add(new JLabel(Language.getString("settings.highlightTester.fullItem", typeLabel != null ? typeLabel : type)),
                 gbc);
         
         gbc = GuiUtil.makeGbc(1, 1, 1, 1, GridBagConstraints.EAST);
         gbc.insets = new Insets(10, 5, 0, 5);
-        main.add(new JLabel("(You may edit it here or below.)"),
+        main.add(new JLabel(Language.getString("settings.highlightTester.editInfo")),
                 gbc);
         
         gbc = GuiUtil.makeGbc(0, 2, 2, 1);
@@ -171,9 +172,9 @@ public class HighlighterTester extends JDialog implements StringEditor {
         if (showBlacklist) {
             gbc = GuiUtil.makeGbc(0, 11, 2, 1, GridBagConstraints.LINE_START);
             gbc.insets = new Insets(10, 5, 0, 5);
-            JLabel blacklistLabel = new JLabel("Blacklist item:");
+            JLabel blacklistLabel = new JLabel(Language.getString("settings.highlightTester.blacklistItem"));
             blacklistLabel.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "You can enter a single blacklist item here to test how it would affect text matches if it were on the blacklist."));
+                    Language.getString("settings.highlightTester.blacklistItem.tip")));
             main.add(blacklistLabel,
                     gbc);
 
@@ -206,8 +207,8 @@ public class HighlighterTester extends JDialog implements StringEditor {
         //--------------------------
         gbc = GuiUtil.makeGbc(0, 14, 1, 1, GridBagConstraints.WEST);
         gbc.insets = new Insets(10, 5, 0, 5);
-        JLabel testLabel = new JLabel("Test text:");
-        testLabel.setToolTipText("Non-text requirements are ignored for testing.");
+        JLabel testLabel = new JLabel(Language.getString("settings.highlightTester.testText"));
+        testLabel.setToolTipText(Language.getString("settings.highlightTester.testText.tip"));
         main.add(testLabel,
                 gbc);
         
@@ -260,7 +261,7 @@ public class HighlighterTester extends JDialog implements StringEditor {
         
         JPanel parseResultPanel = new JPanel(new BorderLayout());
         JLabel parseResultInfo = new JLabel(HighlightSettings.INFO_HEADER
-                + "Shows parsing information and the requirements for a match (each line's condition has to be satisified).");
+                + Language.getString("settings.highlightTester.parseResultInfo"));
         parseResultInfo.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
         parseResultPanel.add(parseResultInfo,
                 BorderLayout.NORTH);
@@ -271,8 +272,8 @@ public class HighlighterTester extends JDialog implements StringEditor {
         parseResult.setLineWrap(true);
         parseResult.setWrapStyleWord(true);
         
-        tabs.add("Help", helpPanel);
-        tabs.add("Parse Result", parseResultPanel);
+        tabs.add(Language.getString("dialog.button.help"), helpPanel);
+        tabs.add(Language.getString("settings.highlightTester.parseResult"), parseResultPanel);
         
         gbc = GuiUtil.makeGbc(0, 20, 3, 1, GridBagConstraints.CENTER);
         gbc.insets = new Insets(10, 5, 5, 5);
@@ -435,11 +436,7 @@ public class HighlighterTester extends JDialog implements StringEditor {
             }
             if (highlightItem.getMainPrefix() == null
                     && highlightItem.getTextWithoutPrefix().matches("^\\+?!?\\w+:.*")) {
-                text += "[!] The beginning of the text has the format of a prefix "
-                        + "(even though it's not one as of yet), so to keep it safe for "
-                        + "the future, it is "
-                        + "recommended to prefix 'text:' (or another Text Matching "
-                        + "Prefix) to indicate no more prefixes are to come:\n\n"
+                text += Language.getString("settings.highlightTester.prefixWarning")+"\n\n"
                         + " text:" + highlightItem.getTextWithoutPrefix() + "\n\n";
                 warningIcon = true;
             }
@@ -456,10 +453,10 @@ public class HighlighterTester extends JDialog implements StringEditor {
             text += highlightItem.getMatchInfo();
         }
         if (blacklistItem != null) {
-            text += "\n### Blacklist ###\n"+blacklistItem.getMatchInfo();
+            text += "\n### "+Language.getString("settings.listType.blacklist")+" ###\n"+blacklistItem.getMatchInfo();
         }
         if (substitutionResult != null) {
-            text += "---\nTest text after applying substitutes: "+substitutionResult.getChangedText();
+            text += "---\n"+Language.getString("settings.highlightTester.substituted")+" "+substitutionResult.getChangedText();
         }
         parseResult.setText(text);
     }
@@ -473,25 +470,25 @@ public class HighlighterTester extends JDialog implements StringEditor {
                     null, null, null, MsgTags.EMPTY, Arrays.asList(new HighlightItem[]{blacklistItem}));
         }
         if (highlightItem == null) {
-            testResult.setText("Empty item.");
+            testResult.setText(Language.getString("settings.highlightTester.empty"));
         } else if (highlightItem.hasError()) {
-            testResult.setText("Error: "+highlightItem.getError());
+            testResult.setText(Language.getString("settings.highlightTester.error", highlightItem.getError()));
         } else if (highlightItem.matchesTextOnly(getTestText(), blacklist)) {
-            testResult.setText("Matched.");
+            testResult.setText(Language.getString("settings.highlightTester.matched"));
         } else {
             String failedReason = highlightItem.getFailedReason();
             if (failedReason == null) {
-                testResult.setText("No match.");
+                testResult.setText(Language.getString("settings.highlightTester.noMatch"));
             }
             else {
-                testResult.setText("No match: "+failedReason);
+                testResult.setText(Language.getString("settings.highlightTester.noMatchReason", failedReason));
             }
             if (highlightItem.hasMatchingError()) {
-                testResult.setText("Error: "+highlightItem.getMatchingError());
+                testResult.setText(Language.getString("settings.highlightTester.error", highlightItem.getMatchingError()));
             }
         }
         if (blacklistItem != null && blacklistItem.hasError()) {
-            testResult.setText("Blacklist error: "+blacklistItem.getError());
+            testResult.setText(Language.getString("settings.highlightTester.blacklistError", blacklistItem.getError()));
         }
     }
 
@@ -670,7 +667,7 @@ public class HighlighterTester extends JDialog implements StringEditor {
             gbc.fill = GridBagConstraints.HORIZONTAL;
             gbc.weightx = 1;
             gbc.insets = new Insets(0, 0, 0, 0);
-            metaPrefixesLabel = new LinkLabel("[help-settings:Highlight_Meta_Matching Meta Prefixes:]", null);
+            metaPrefixesLabel = new LinkLabel(Language.getString("settings.highlightTester.metaPrefixes"), null);
             metaPrefixesLabel.setMargin(null);
             metaPrefixesLabelPanel.add(metaPrefixesLabel, gbc);
 
@@ -697,7 +694,7 @@ public class HighlighterTester extends JDialog implements StringEditor {
             gbc.fill = GridBagConstraints.HORIZONTAL;
             gbc.weightx = 1;
             gbc.insets = new Insets(5, 5, 0, 5);
-            textMatchLabel = new LinkLabel("[help-settings:Highlight_Matching Text Match:]", null);
+            textMatchLabel = new LinkLabel(Language.getString("settings.highlightTester.textMatch"), null);
             textMatchLabel.setMargin(null);
             add(textMatchLabel, gbc);
 
@@ -759,7 +756,7 @@ public class HighlighterTester extends JDialog implements StringEditor {
             String mPrefixesExtra = metaItem.getRaw().substring(metaItem.getMetaPrefixes().length()).trim();
             String newValue = mPrefixes;
             if (!mPrefixesExtra.isEmpty()) {
-                metaPrefixesError.setText("Not a meta prefix: " + StringUtil.shortenTo(mPrefixesExtra, 20));
+                metaPrefixesError.setText(Language.getString("settings.highlightTester.notMetaPrefix", StringUtil.shortenTo(mPrefixesExtra, 20)));
             }
             else {
                 metaPrefixesError.setText(null);
@@ -843,12 +840,12 @@ public class HighlighterTester extends JDialog implements StringEditor {
         
         private static final int OTHER = 0b10000;
         
-        private final JCheckBox regex = new JCheckBox("Regex");
-        private final JCheckBox caseSensitive = new JCheckBox("Case-sensitive");
-        private final JCheckBox word = new JCheckBox("Word");
-        private final JCheckBox start = new JCheckBox("Start");
-        private final JCheckBox inverted = new JCheckBox("Inverted");
-        private final JCheckBox other = new JCheckBox("Other");
+        private final JCheckBox regex = new JCheckBox(Language.getString("settings.highlightTester.option.regex"));
+        private final JCheckBox caseSensitive = new JCheckBox(Language.getString("settings.highlightTester.option.caseSensitive"));
+        private final JCheckBox word = new JCheckBox(Language.getString("settings.highlightTester.option.word"));
+        private final JCheckBox start = new JCheckBox(Language.getString("settings.highlightTester.option.start"));
+        private final JCheckBox inverted = new JCheckBox(Language.getString("settings.highlightTester.option.inverted"));
+        private final JCheckBox other = new JCheckBox(Language.getString("settings.highlightTester.option.other"));
         
         private final List<JCheckBox> checkboxes = new ArrayList<>();
         
@@ -870,17 +867,17 @@ public class HighlighterTester extends JDialog implements StringEditor {
             setLayout(new FlowLayout(FlowLayout.LEADING, 5, 0));
             
             regex.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "Use Regular Expressions"));
+                    Language.getString("settings.highlightTester.option.regex.tip")));
             caseSensitive.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "Case-sentitive text matching (e.g. 'Test' would not be the same as 'TEST')"));
+                    Language.getString("settings.highlightTester.option.caseSensitive.tip")));
             word.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "The beginning and end must be at a word boundary (e.g. 'w:test' would match 'This is a test!' but not 'This is testing!')"));
+                    Language.getString("settings.highlightTester.option.word.tip")));
             start.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "The text must be at the beginning of the message (e.g. 'start:!quote' would match when '!quote' is at the beginning of the message)"));
+                    Language.getString("settings.highlightTester.option.start.tip")));
             inverted.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "The match is inverted (e.g. '!start:quote' would match when there is no '!quote' at the beginning of the message)"));
+                    Language.getString("settings.highlightTester.option.inverted.tip")));
             other.setToolTipText(SettingsUtil.addTooltipLinebreaks(
-                    "This is checked when prefixes that can't be selected here are used (unchecking switches the prefix and allows you to use the other checkboxes again)"));
+                    Language.getString("settings.highlightTester.option.other.tip")));
             
             add(regex);
             add(caseSensitive);

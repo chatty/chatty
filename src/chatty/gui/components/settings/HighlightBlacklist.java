@@ -26,7 +26,7 @@ public class HighlightBlacklist extends LazyDialog {
 
     public HighlightBlacklist(SettingsDialog d, String type, String settingName) {
         this.d = d;
-        setting = d.addListSetting(settingName, "Blacklist", 100, 250, false, true);
+        setting = d.addListSetting(settingName, Language.getString("settings.listType.blacklist"), 100, 250, false, true);
         this.type = type;
     }
     

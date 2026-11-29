@@ -2,6 +2,7 @@
 package chatty.gui.components.settings;
 
 import chatty.gui.defaults.DefaultsPanel;
+import chatty.lang.Language;
 import java.awt.GridBagConstraints;
 import javax.swing.JOptionPane;
 
@@ -12,7 +13,7 @@ import javax.swing.JOptionPane;
 public class SimpleSettings extends SettingsPanel {
 
     public SimpleSettings(SettingsDialog d) {
-        DefaultsPanel panel = new DefaultsPanel(SettingConstants.HTML_PREFIX+"Loads selected presets for various settings when you click 'Apply'.",
+        DefaultsPanel panel = new DefaultsPanel(SettingConstants.HTML_PREFIX+Language.getString("settings.simple.info"),
                 new DefaultsPanel.DefaultsHelper() {
             @Override
             public void setString(String setting, String value) {
@@ -54,7 +55,7 @@ public class SimpleSettings extends SettingsPanel {
 
             @Override
             public void applied() {
-                JOptionPane.showMessageDialog(d, "Changes applied. You may 'Save' on the Settings Dialog now or review settings further.");
+                JOptionPane.showMessageDialog(d, Language.getString("settings.simple.applied"));
             }
         });
         GridBagConstraints gbc = new GridBagConstraints();

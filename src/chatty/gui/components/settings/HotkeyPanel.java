@@ -21,9 +21,9 @@ public class HotkeyPanel extends JPanel {
 
     private final JTextField hotkeyField = new JTextField(20);
     
-    private final JButton editButton = new JButton("Edit");
+    private final JButton editButton = new JButton(Language.getString("dialog.button.edit"));
     
-    private final JButton removeButton = new JButton("Remove");
+    private final JButton removeButton = new JButton(Language.getString("dialog.button.remove"));
     
     private Hotkey currentHotkey;
     

@@ -28,7 +28,7 @@ public class FilterSettings extends SettingsPanel {
 
         gbc = d.makeGbc(0,1,1,1);
         gbc.insets = new Insets(5,10,5,5);
-        ListSelector items = d.addListSetting("filter", "Filter", 220, 250, true, true);
+        ListSelector items = d.addListSetting("filter", Language.getString("settings.listType.filter"), 220, 250, true, true);
         items.setInfo(HighlightSettings.getMatchingHelp("filter"));
         items.setInfoLinkLabelListener(d.getLinkLabelListener());
         items.setEditor(() -> {

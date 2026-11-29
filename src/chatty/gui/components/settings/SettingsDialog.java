@@ -122,8 +122,8 @@ public class SettingsDialog extends JDialog implements ActionListener {
     private static final String RESTART_REQUIRED_INFO = "<html><body style='width: 280px'>"
             + Language.getString("settings.restartRequired");
     
-    private static final String RECONNECT_REQUIRED_INFO = "<html><body style='width: 280px'>One or more settings "
-            + "you have changed require you to reconnect to have any effect.";
+    private static final String RECONNECT_REQUIRED_INFO = "<html><body style='width: 280px'>"
+            + Language.getString("settings.reconnectRequired");
     
     private final HashMap<String,StringSetting> stringSettings = new HashMap<>();
     private final HashMap<String,LongSetting> longSettings = new HashMap<>();
@@ -359,7 +359,7 @@ public class SettingsDialog extends JDialog implements ActionListener {
         gbc = makeGbc(0,2,1,1);
         gbc.anchor = GridBagConstraints.NORTHWEST;
         gbc.insets = new Insets(0,10,0,0);
-        add(new LinkLabel("[maeh:muh Help]", new LinkLabelListener() {
+        add(new LinkLabel("[maeh:muh "+Language.getString("dialog.button.help")+"]", new LinkLabelListener() {
 
             @Override
             public void linkClicked(String type, String ref) {
@@ -668,13 +668,15 @@ public class SettingsDialog extends JDialog implements ActionListener {
         owner.localEmotes.setData(getPanel(EmoteSettings.class).getData());
         owner.routingManager.setData(getPanel(RoutingSettings.class).getData());
         if (restartRequired) {
-            JOptionPane.showMessageDialog(this, RESTART_REQUIRED_INFO, "Info", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, RESTART_REQUIRED_INFO, Language.getString("settings.restartRequired.title"), JOptionPane.INFORMATION_MESSAGE);
         }
         if (reconnectRequired) {
-            String[] options = new String[]{"Reconnect now", "Reconnect manually"};
+            String[] options = new String[]{
+                Language.getString("settings.reconnectRequired.button.now"),
+                Language.getString("settings.reconnectRequired.button.manually")};
             int result = JOptionPane.showOptionDialog(this,
                     RECONNECT_REQUIRED_INFO,
-                    "Reconect?",
+                    Language.getString("settings.reconnectRequired.title"),
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.INFORMATION_MESSAGE,
                     null, options, null);
             if (result == 0) {
@@ -1127,7 +1129,7 @@ public class SettingsDialog extends JDialog implements ActionListener {
 
             @Override
             public String getEditorTitle() {
-                return "Edit all entries";
+                return Language.getString("settings.general.editAllEntries");
             }
 
             @Override

@@ -99,7 +99,7 @@ public class ItemColorEditor<T extends ColorItem> extends TableEditor<T> {
     private static class MyTableModel<T extends ColorItem> extends ListTableModel<T> {
         
         public MyTableModel(boolean editBackground) {
-            super(new String[]{"Item", "Color"});
+            super(new String[]{Language.getString("settings.general.item"), Language.getString("settings.itemColor.color")});
             if (editBackground) {
                 setColumnNames(new String[]{Language.getString("settings.general.item"),
                                             Language.getString("settings.general.foreground"),
@@ -183,8 +183,8 @@ public class ItemColorEditor<T extends ColorItem> extends TableEditor<T> {
             String output;
             String tooltip;
             if (settingColor == null) {
-                output = "(default)";
-                tooltip = "Using default color";
+                output = Language.getString("settings.itemColor.default");
+                tooltip = Language.getString("settings.itemColor.default.tip");
             } else {
                 output = HtmlColors.getNamedColorString(settingColor);
                 tooltip = HtmlColors.getColorString(settingColor);
@@ -203,13 +203,13 @@ public class ItemColorEditor<T extends ColorItem> extends TableEditor<T> {
         
         private final JDialog dialog;
         private final JTextField id = new JTextField(10);
-        private final JButton changeColor = new JButton("Select Color");
+        private final JButton changeColor = new JButton(Language.getString("settings.itemColor.select"));
         private final ColorSetting foreground;
         private final ColorSetting background;
         private final JCheckBox foregroundEnabled;
         private final JCheckBox backgroundEnabled;
-        private final JButton ok = new JButton("Done");
-        private final JButton cancel = new JButton("Cancel");
+        private final JButton ok = new JButton(Language.getString("settings.general.done"));
+        private final JButton cancel = new JButton(Language.getString("dialog.button.cancel"));
         
         private Color defaultForeground;
         private Color defaultBackground;
@@ -220,7 +220,7 @@ public class ItemColorEditor<T extends ColorItem> extends TableEditor<T> {
             this.itemCreator = itemCreator;
             this.editBackground = editBackground;
             dialog = new JDialog(owner);
-            dialog.setTitle("Edit Item");
+            dialog.setTitle(Language.getString("settings.general.editItem"));
             dialog.setModal(true);
             
             id.getDocument().addDocumentListener(new DocumentListener() {
@@ -260,17 +260,17 @@ public class ItemColorEditor<T extends ColorItem> extends TableEditor<T> {
             dialog.setLayout(new GridBagLayout());
             GridBagConstraints gbc;
             
-            dialog.add(new JLabel("Item:"),
+            dialog.add(new JLabel(Language.getString("settings.itemColor.item")),
                     GuiUtil.makeGbc(0, 0, 1, 1));
             gbc = GuiUtil.makeGbc(1, 0, 2, 1);
             gbc.fill = GridBagConstraints.HORIZONTAL;
             gbc.weightx = 1;
             dialog.add(id, gbc);
             
-            foreground = new ColorSetting(ColorSetting.FOREGROUND, null, "Foreground", "Foreground Color", () -> new ColorChooser(owner));
-            background = new ColorSetting(ColorSetting.BACKGROUND, null, "Background", "Background Color", () -> new ColorChooser(owner));
-            foregroundEnabled = new JCheckBox("Enabled");
-            backgroundEnabled = new JCheckBox("Enabled");
+            foreground = new ColorSetting(ColorSetting.FOREGROUND, null, Language.getString("settings.general.foreground"), Language.getString("settings.colors.general.foregroundColor"), () -> new ColorChooser(owner));
+            background = new ColorSetting(ColorSetting.BACKGROUND, null, Language.getString("settings.general.background"), Language.getString("settings.colors.general.backgroundColor"), () -> new ColorChooser(owner));
+            foregroundEnabled = new JCheckBox(Language.getString("settings.itemColor.enabled"));
+            backgroundEnabled = new JCheckBox(Language.getString("settings.itemColor.enabled"));
             
             foreground.addListener(() -> updateColors());
             background.addListener(() -> updateColors());
@@ -324,9 +324,9 @@ public class ItemColorEditor<T extends ColorItem> extends TableEditor<T> {
         @Override
         public T showEditor(T preset, Component c, boolean edit, int column) {
             if (edit) {
-                dialog.setTitle("Edit item");
+                dialog.setTitle(Language.getString("settings.general.editItem"));
             } else {
-                dialog.setTitle("Add item");
+                dialog.setTitle(Language.getString("settings.general.addItem"));
             }
             dialog.setLocationRelativeTo(c);
             if (preset != null) {

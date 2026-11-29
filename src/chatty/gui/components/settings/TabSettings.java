@@ -36,8 +36,8 @@ public class TabSettings extends SettingsPanel {
     public TabSettings(final SettingsDialog d) {
         
         JPanel main = addTitledPanel(Language.getString("settings.section.tabs"), 0);
-        JPanel infoPanel = addTitledPanel("Tab Info", 1);
-        JPanel popout = addTitledPanel("Popout", 2);
+        JPanel infoPanel = addTitledPanel(Language.getString("settings.section.tabInfo"), 1);
+        JPanel popout = addTitledPanel(Language.getString("settings.section.popout"), 2);
         
         //==========================
         // Main Settings
@@ -83,7 +83,7 @@ public class TabSettings extends SettingsPanel {
         SettingsUtil.addLabeledComponent(orderPanel, "settings.tabsOrder.dialogs", 0, 3, 3, GridBagConstraints.WEST, dialogsPrefix);
         SettingsUtil.addLabeledComponent(orderPanel, "settings.tabsOrder.customTabs", 0, 4, 3, GridBagConstraints.WEST, customTabsPrefix);
         
-        JButton tabsPosButton = new JButton("Advanced Tabs Order");
+        JButton tabsPosButton = new JButton(Language.getString("settings.tabsPos.title"));
         GuiUtil.smallButtonInsets(tabsPosButton);
         tabsPosButton.addActionListener(e -> {
             tabsPos.show(TabSettings.this);
@@ -102,7 +102,7 @@ public class TabSettings extends SettingsPanel {
         orderPanel.add(d.addSimpleBooleanSetting("tabsAutoSort"),
                 SettingsDialog.makeGbc(0, 6, 2, 1, GridBagConstraints.WEST));
         
-        orderPanel.add(new JLabel(SettingConstants.HTML_PREFIX+"Tab order applies when opening new tabs and when tabs are resorted. Tabs can always be moved manually via drag&amp;drop, however they may not keep their position when reopened or resorted."),
+        orderPanel.add(new JLabel(SettingConstants.HTML_PREFIX+Language.getString("settings.tabsOrder.info")),
                 SettingsDialog.makeGbc(0, 10, 2, 1, GridBagConstraints.CENTER));
         
         //--------------------------
@@ -178,11 +178,11 @@ public class TabSettings extends SettingsPanel {
         // Tab Info
         //==========================
         JTabbedPane infoPanelTabs = new JTabbedPane();
-        infoPanelTabs.addTab("Live Stream", new TabInfoOptions("tabsLive", d));
-        infoPanelTabs.addTab("New Stream Status", new TabInfoOptions("tabsStatus", d));
-        infoPanelTabs.addTab("New Message", new TabInfoOptions("tabsMessage", d));
-        infoPanelTabs.addTab("New Highlight", new TabInfoOptions("tabsHighlight", d));
-        infoPanelTabs.addTab("Active Channel", new TabInfoOptions("tabsActive", d));
+        infoPanelTabs.addTab(Language.getString("settings.tabInfo.tab.live"), new TabInfoOptions("tabsLive", d));
+        infoPanelTabs.addTab(Language.getString("settings.tabInfo.tab.status"), new TabInfoOptions("tabsStatus", d));
+        infoPanelTabs.addTab(Language.getString("settings.tabInfo.tab.message"), new TabInfoOptions("tabsMessage", d));
+        infoPanelTabs.addTab(Language.getString("settings.tabInfo.tab.highlight"), new TabInfoOptions("tabsHighlight", d));
+        infoPanelTabs.addTab(Language.getString("settings.tabInfo.tab.active"), new TabInfoOptions("tabsActive", d));
         
         gbc = SettingsDialog.makeGbc(0, 0, 1, 1, GridBagConstraints.WEST);
         gbc.fill = GridBagConstraints.BOTH;
@@ -194,11 +194,9 @@ public class TabSettings extends SettingsPanel {
         //==========================
         // Popout
         //==========================
-        popout.add(d.addSimpleBooleanSetting("popoutSaveAttributes", "Restore location/size",
-                "Save and restore the location and size of popout dialogs during the same session"),
+        popout.add(d.addSimpleBooleanSetting("popoutSaveAttributes"),
                 d.makeGbc(0,0,1,1));
-        popout.add(d.addSimpleBooleanSetting("popoutCloseLastChannel", "Close popout when only channel",
-                "Automatically close a popout if the last channel in the main window is closed"),
+        popout.add(d.addSimpleBooleanSetting("popoutCloseLastChannel"),
                 d.makeGbc(1, 0, 1, 1));
         
         popout.add(SettingsUtil.createLabel("tabsPopoutDrag"),
@@ -243,7 +241,7 @@ public class TabSettings extends SettingsPanel {
                     SettingsDialog.makeGbc(0, 0, 1, 1, GridBagConstraints.WEST));
             add(makeOption(Channels.DockChannelContainer.CUSTOM_COLOR, "customColor"),
                     SettingsDialog.makeGbc(0, 3, 2, 1, GridBagConstraints.WEST));
-            customColor = new ColorSetting(ColorSetting.FOREGROUND, null, "Custom Color", " ", () -> new ColorChooser(settings));
+            customColor = new ColorSetting(ColorSetting.FOREGROUND, null, Language.getString("settings.tabs.customColorName"), " ", () -> new ColorChooser(settings));
             customColor.setUseBaseColor(false);
             add(customColor,
                     SettingsDialog.makeGbc(2, 3, 1, 1, GridBagConstraints.WEST));
@@ -335,9 +333,9 @@ public class TabSettings extends SettingsPanel {
             this.d = d;
             this.prefix = prefix;
             Map<Long, String> items = new HashMap<>();
-            items.put((long)-1, "Before Default Location (-1)");
-            items.put((long)0, "Default Location (0)");
-            items.put((long)1, "After Default Location (1)");
+            items.put((long)-1, Language.getString("settings.tabsOrder.pos.before"));
+            items.put((long)0, Language.getString("settings.tabsOrder.pos.default"));
+            items.put((long)1, Language.getString("settings.tabsOrder.pos.after"));
             setting = new ComboLongSetting(items);
             setting.addItemListener(e -> {
                 Map<String, Long> data = mapSetting.getSettingValue();
@@ -369,7 +367,9 @@ public class TabSettings extends SettingsPanel {
         
         private TabsPos(SettingsDialog d) {
             this.d = d;
-            this.editor = d.addLongMapSetting("tabsPos", 300, 200, "Tab Name", "Position Value");
+            this.editor = d.addLongMapSetting("tabsPos", 300, 200,
+                    Language.getString("settings.tabsPos.column.tab"),
+                    Language.getString("settings.tabsPos.column.position"));
             editor.setValueFilter("[^0-9-]");
             // Listener must not be lazy init so it's there when data is loaded
             editor.setTableEditorListener(new TableEditor.TableEditorListener<SimpleTableEditor.MapItem<Long>>() {
@@ -415,7 +415,7 @@ public class TabSettings extends SettingsPanel {
                 super(d);
                 setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
                 setLayout(new GridBagLayout());
-                setTitle("Advanced Tabs Order");
+                setTitle(Language.getString("settings.tabsPos.title"));
 
                 GridBagConstraints gbc;
 
@@ -436,7 +436,7 @@ public class TabSettings extends SettingsPanel {
                 gbc = d.makeGbc(0, 2, 1, 1);
                 gbc.fill = GridBagConstraints.BOTH;
                 gbc.weightx = 1;
-                JButton closeButton = new JButton("Close");
+                JButton closeButton = new JButton(Language.getString("dialog.button.close"));
                 add(closeButton, gbc);
                 closeButton.addActionListener(e -> {
                     setVisible(false);
@@ -475,7 +475,7 @@ public class TabSettings extends SettingsPanel {
                 setText(tabPosLabel((String) value));
             }
             else if (Objects.equals(value, (long)0)) {
-                setText("0 (Default)");
+                setText(Language.getString("settings.tabsPos.defaultValue"));
             }
             else {
                 setText(String.valueOf(value));
@@ -487,22 +487,22 @@ public class TabSettings extends SettingsPanel {
     public static String tabPosLabel(String value) {
         if (value.equals("-")) {
             return String.format("%s (-)",
-                    Language.getString("settings.tabsOrder.dialogs").replace(":", ""));
+                    Language.getString("settings.tabsOrder.dialogs").replaceAll("[:：]", ""));
         }
         else if (value.equals("#")) {
             return String.format("%s (#)",
-                    Language.getString("settings.tabsOrder.channel").replace(":", ""));
+                    Language.getString("settings.tabsOrder.channel").replaceAll("[:：]", ""));
         }
         else if (value.equals("$")) {
             return String.format("%s ($)",
-                    Language.getString("settings.tabsOrder.whisper").replace(":", ""));
+                    Language.getString("settings.tabsOrder.whisper").replaceAll("[:：]", ""));
         }
         else if (value.equals("'")) {
             return String.format("%s (')",
-                    Language.getString("settings.tabsOrder.customTabs").replace(":", ""));
+                    Language.getString("settings.tabsOrder.customTabs").replaceAll("[:：]", ""));
         }
         else if (value.equals(Channels.DEFAULT_CHANNEL_ID)) {
-            return String.format("\"%s\" tab", Language.getString("tabs.noChannel"));
+            return Language.getString("settings.tabsPos.noChannelTab", Language.getString("tabs.noChannel"));
         }
         return value;
     }

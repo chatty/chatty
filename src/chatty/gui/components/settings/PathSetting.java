@@ -123,7 +123,7 @@ public class PathSetting extends JPanel implements StringSetting {
                 listener.pathChanged(getCurrentPath());
             }
         }
-        String isInvalid = getCurrentPath() == null ? "[invalid]" : "";
+        String isInvalid = getCurrentPath() == null ? "[" + Language.getString("settings.chooseFolder.invalid") + "] " : "";
         String isDefault = value.isEmpty() ? "[" + Language.getString("settings.chooseFolder.default") + "] " : "";
         display.setText(isDefault + isInvalid + getCurrentPathValue());
     }

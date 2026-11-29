@@ -2,6 +2,7 @@
 package chatty.gui.components.settings;
 
 import chatty.gui.components.routing.RoutingTargetSettings;
+import chatty.lang.Language;
 import static chatty.gui.components.settings.HighlightSettings.getMatchingHelp;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
@@ -25,10 +26,10 @@ public class RoutingSettings extends SettingsPanel {
         table = new RoutingSettingsTable<>(d, new JLabel(""));
         table.setPreferredSize(new Dimension(10,150));
         
-        JPanel main = addTitledPanel("Custom Tabs Routing", 0, true);
-        JPanel settings = addTitledPanel("Custom Tabs Settings", 1, true);
+        JPanel main = addTitledPanel(Language.getString("settings.section.routing"), 0, true);
+        JPanel settings = addTitledPanel(Language.getString("settings.section.routingSettings"), 1, true);
         
-        items = d.addListSetting("routing", "Custom Tab Routing", 220, 190, true, true);
+        items = d.addListSetting("routing", Language.getString("settings.listType.routing"), 220, 190, true, true);
         items.setInfo(getMatchingHelp("routing"));
         items.setInfoLinkLabelListener(d.getLinkLabelListener());
         items.setEditor(() -> {

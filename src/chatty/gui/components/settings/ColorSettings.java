@@ -182,7 +182,7 @@ public class ColorSettings extends SettingsPanel {
         switchOnHover(highlightBackgroundColor, "backgroundColor", "highlightBackgroundColor", "highlightBackground", timestampColor);
         
         Map<String, String> timestampInheritOptions = new LinkedHashMap<>();
-        timestampInheritOptions.put("off", "Off");
+        timestampInheritOptions.put("off", Language.getString("settings.general.off"));
         for (int i=10;i<=100;i+=10) {
             timestampInheritOptions.put(String.valueOf(i), i+"%");
         }

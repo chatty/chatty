@@ -62,7 +62,10 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
     private static class MyTableModel<T extends RoutingTargetSettings> extends ListTableModel<RoutingTargetSettings> {
         
         public MyTableModel() {
-            super(new String[]{"Name", "Settings", "Log file"});
+            super(new String[]{
+                Language.getString("settings.routing.column.name"),
+                Language.getString("settings.routing.column.settings"),
+                Language.getString("settings.routing.column.logFile")});
         }
 
         @Override
@@ -113,14 +116,14 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
         private final JRadioButton multiChannelSep = new JRadioButton();
         private final JRadioButton multiChannelSepAndAll = new JRadioButton();
         private final JCheckBox channelFixed = new JCheckBox();
-        private final JButton ok = new JButton("Done");
-        private final JButton cancel = new JButton("Cancel");
+        private final JButton ok = new JButton(Language.getString("settings.general.done"));
+        private final JButton cancel = new JButton(Language.getString("dialog.button.cancel"));
         
         boolean save;
         
         public MyItemEditor(JDialog owner, Component info) {
             dialog = new JDialog(owner);
-            dialog.setTitle("Edit Item");
+            dialog.setTitle(Language.getString("settings.general.editItem"));
             dialog.setModal(true);
             
             ButtonGroup multiChannelGroup = new ButtonGroup();
@@ -175,7 +178,7 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
             dialog.setLayout(new GridBagLayout());
             GridBagConstraints gbc;
             
-            dialog.add(new JLabel("Name:"),
+            dialog.add(new JLabel(Language.getString("settings.routing.name")),
                     GuiUtil.makeGbc(0, 0, 1, 1));
             gbc = GuiUtil.makeGbc(1, 0, 2, 1);
             gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -184,12 +187,12 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
             
             
             JPanel generalPanel = new JPanel(new GridBagLayout());
-            generalPanel.setBorder(BorderFactory.createTitledBorder("General"));
+            generalPanel.setBorder(BorderFactory.createTitledBorder(Language.getString("settings.userInfo.tab.general")));
             
             openOnMessage = new ComboLongSetting(RoutingTargetSettings.getOpenOnMessageValues());
             channelLogo = new ComboLongSetting(makeChannelLogoValues());
             showChannelName = new ComboLongSetting(makeChannelNameValues());
-            exclusive = new JCheckBox("Exclusive");
+            exclusive = new JCheckBox(Language.getString("settings.routing.exclusive"));
             
             generalPanel.add(openOnMessage,
                     GuiUtil.makeGbc(1, 1, 2, 1, GridBagConstraints.WEST));
@@ -204,7 +207,7 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
             // Multichannel Panel
             //--------------------
             JPanel multiChannelPanel = new JPanel(new GridBagLayout());
-            multiChannelPanel.setBorder(BorderFactory.createTitledBorder("Show messages by channel"));
+            multiChannelPanel.setBorder(BorderFactory.createTitledBorder(Language.getString("settings.routing.byChannel")));
             
             gbc = SettingsDialog.makeGbcCloser(0, 0, 2, 1, GridBagConstraints.WEST);
             multiChannelPanel.add(multiChannelAll, gbc);
@@ -219,7 +222,7 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
             multiChannelPanel.add(channelFixed, gbc);
             
             gbc = SettingsDialog.makeGbc(0, 4, 2, 1, GridBagConstraints.CENTER);
-            multiChannelPanel.add(new JLabel(HTML_PREFIX+"Switch channels through the context menu. Changing this setting only applies to new messages."), gbc);
+            multiChannelPanel.add(new JLabel(HTML_PREFIX+Language.getString("settings.routing.byChannel.info")), gbc);
             
             SettingsUtil.addSubsettings(
                     new JRadioButton[]{multiChannelSep, multiChannelSepAndAll},
@@ -229,7 +232,7 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
             // Log Panel
             //-----------
             JPanel logPanel = new JPanel(new GridBagLayout());
-            logPanel.setBorder(BorderFactory.createTitledBorder("Log to file"));
+            logPanel.setBorder(BorderFactory.createTitledBorder(Language.getString("settings.page.logging")));
             
             // Log enabled
             gbc = GuiUtil.makeGbc(0, 0, 4, 1, GridBagConstraints.WEST);
@@ -294,9 +297,9 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
         @Override
         public RoutingTargetSettings showEditor(RoutingTargetSettings preset, Component c, boolean edit, int column) {
             if (edit) {
-                dialog.setTitle("Edit item");
+                dialog.setTitle(Language.getString("settings.general.editItem"));
             } else {
-                dialog.setTitle("Add item");
+                dialog.setTitle(Language.getString("settings.general.addItem"));
             }
             dialog.setLocationRelativeTo(c);
             if (preset != null) {
@@ -374,7 +377,7 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
     
     public static Map<Long, String> makeChannelLogoValues() {
         Map<Long, String> result = new LinkedHashMap<>();
-        result.put(0L, "Off");
+        result.put(0L, Language.getString("settings.general.off"));
         for (int i = 12; i <= 30; i += 2) {
             result.put((long) i, i + "px");
         }
@@ -383,10 +386,10 @@ public class RoutingSettingsTable<T extends RoutingTargetSettings> extends Table
 
     public static Map<Long, String> makeChannelNameValues() {
         Map<Long, String> result = new LinkedHashMap<>();
-        result.put(0L, "Off");
-        result.put(100L, "Show fully");
+        result.put(0L, Language.getString("settings.general.off"));
+        result.put(100L, Language.getString("settings.routing.channelName.full"));
         for (int i = 4; i <= 30; i += 2) {
-            result.put((long) i, String.format("Shorten to %d characters", i));
+            result.put((long) i, Language.getString("settings.routing.channelName.shorten", i));
         }
         return result;
     }

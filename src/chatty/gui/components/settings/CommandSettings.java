@@ -11,6 +11,7 @@ import chatty.gui.components.menus.ContextMenu;
 import chatty.gui.components.menus.TestContextMenu;
 import chatty.gui.components.userinfo.UserInfoDialog;
 import chatty.gui.components.userinfo.UserInfoListener;
+import chatty.lang.Language;
 import chatty.util.StringUtil;
 import chatty.util.commands.CommandSyntaxHighlighter;
 import chatty.util.commands.CustomCommand;
@@ -52,12 +53,12 @@ public class CommandSettings extends SettingsPanel {
         super(true);
         this.d = d;
         
-        JPanel base = addTitledPanel("Custom Commands", 0, true);
+        JPanel base = addTitledPanel(Language.getString("settings.section.customCommands"), 0, true);
         
         GridBagConstraints gbc;
         
         gbc = d.makeGbc(0, 0, 1, 1);
-        ListSelector items = d.addListSetting("commands", "Custom Command", 400, 150, true, true);
+        ListSelector items = d.addListSetting("commands", Language.getString("settings.listType.customCommand"), 400, 150, true, true);
         items.setDataFormatter(new DataFormatter<String>() {
 
             @Override
@@ -74,7 +75,7 @@ public class CommandSettings extends SettingsPanel {
         gbc.weighty = 1;
         base.add(items, gbc);
         
-        JPanel menus = addTitledPanel("Menu/Button Commands", 1);
+        JPanel menus = addTitledPanel(Language.getString("settings.section.menuCommands"), 1);
         
         Editor.Tester menuTester = new Editor.Tester() {
 
@@ -100,7 +101,7 @@ public class CommandSettings extends SettingsPanel {
                         CustomCommands.addChans(room, parameters);
                         String result = String.format("<html><body><p style='font-family:monospaced;'>%s</p>",
                                 formatCommandInfo(command.replace(parameters)));
-                        JOptionPane.showMessageDialog(parent, result, "Command result", JOptionPane.INFORMATION_MESSAGE);
+                        JOptionPane.showMessageDialog(parent, result, Language.getString("settings.commands.result"), JOptionPane.INFORMATION_MESSAGE);
                     }
                 }, null, d.settings, null);
                 dialog.setUserDefinedButtonsDef(value, true);
@@ -120,12 +121,12 @@ public class CommandSettings extends SettingsPanel {
                 List<CommandMenuItem> items = CommandMenuItems.parse(value);
                 for (CommandMenuItem item : items) {
                     if (item.getCommand() != null && item.getCommand().hasError()) {
-                        user.addMessage(String.format("Error in command '%s': %s",
+                        user.addMessage(Language.getString("settings.commands.testError",
                                 item.getLabel(), item.getCommand().getSingleLineError()
                         ), false, null);
                     }
                 }
-                user.addMessage("Note that some replacements may not work in this test dialog.", false, "s0m3-msg-1d");
+                user.addMessage(Language.getString("settings.commands.testNote"), false, "s0m3-msg-1d");
             }
             
         };
@@ -169,16 +170,14 @@ public class CommandSettings extends SettingsPanel {
     }
     
     public static void showCommandInfoPopup(Component parent, CustomCommand command) {
-        String message = "<p style='font-family:sans-serif;'>This shows how the "
-                + "parser understands the part to be executed. It may not be "
-                + "very obvious what it means, but it can be helpful for "
-                + "debugging. If no error is shown here, it's at least formally "
-                + "correct.</p><br />";
+        String message = "<p style='font-family:sans-serif;'>"
+                + Language.getString("settings.commands.parserInfo")
+                + "</p><br />";
         if (command == null) {
-            message += "No command.";
+            message += Language.getString("settings.commands.noCommand");
         } else if (command.hasError()) {
             message += "<p style='font-family:monospaced;'>"
-                    + "Error: "+formatCommandInfo(command.getError(), true)+"</p>";
+                    + Language.getString("settings.commands.error")+" "+formatCommandInfo(command.getError(), true)+"</p>";
         } else {
             message += formatCommandInfo(command.toString(), false);
         }
@@ -188,7 +187,7 @@ public class CommandSettings extends SettingsPanel {
             name = command.hasName() ? " ("+command.getName()+")" : "";
             chan = command.hasChan() ? " [#"+command.getChan()+"]" : "";
         }
-        GuiUtil.showNonModalMessage(parent, "Custom Command"+name+chan, message,
+        GuiUtil.showNonModalMessage(parent, Language.getString("streams.openAction.command")+name+chan, message,
                 JOptionPane.INFORMATION_MESSAGE, true);
     }
     
@@ -198,7 +197,7 @@ public class CommandSettings extends SettingsPanel {
     
     public static String formatCommandInfo(String input, boolean singleLine) {
         if (input == null) {
-            return "<em>Empty</em>";
+            return "<em>"+Language.getString("settings.commands.empty")+"</em>";
         }
         String result = Helper.htmlspecialchars_encode(input)
                 .replace("\n", "<br>");

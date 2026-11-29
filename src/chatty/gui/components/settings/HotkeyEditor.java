@@ -188,7 +188,10 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
         private Map<String, String> actions = new HashMap<>();
         
         public MyTableModel() {
-            super(new String[]{"Action", "Hotkey", "Type"});
+            super(new String[]{
+                Language.getString("settings.hotkeys.column.action"),
+                Language.getString("settings.hotkeys.column.hotkey"),
+                Language.getString("settings.hotkeys.column.type")});
         }
         
         public void setActions(Map<String, String> actions) {
@@ -206,13 +209,14 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
                 return action;
             } else if (columnIndex == 1) {
                 if (conflictWarning.contains(hotkey.keyStroke)) {
-                    return get(rowIndex).getHotkeyText()+" (duplicate)";
+                    return get(rowIndex).getHotkeyText()+" "+Language.getString("settings.hotkeys.duplicate");
                 }
                 else {
                     return get(rowIndex).getHotkeyText();
                 }
             } else {
-                return get(rowIndex).type.name;
+                String typeName = Language.getStringNull("settings.hotkeys.type."+get(rowIndex).type.id);
+                return typeName != null ? typeName : get(rowIndex).type.name;
             }
         }
         
@@ -231,18 +235,15 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
         
         private static final String GLOBAL_HOTKEY_WARNING_GENERAL = "<br />"
                                         + "<br />"
-                                        + "This message will not be shown again "
-                                        + "this session.";
+                                        + Language.getString("settings.hotkeys.globalWarning.once");
         
-        private static final String GLOBAL_HOTKEY_WARNING_VERSION = "<html><body style='width:300px;'>Global Hotkey "
-                                        + "feature is not available in this "
-                                        + "version, so global hotkeys will not "
-                                        + "work."+GLOBAL_HOTKEY_WARNING_GENERAL;
+        private static final String GLOBAL_HOTKEY_WARNING_VERSION = "<html><body style='width:300px;'>"
+                                        + Language.getString("settings.hotkeys.globalWarning.version")
+                                        + GLOBAL_HOTKEY_WARNING_GENERAL;
         
-        private static final String GLOBAL_HOTKEY_WARNING_ERROR = "<html><body style='width:300px;'>Global Hotkey "
-                                        + "feature was not initialized "
-                                        + "properly, so global hotkeys will not "
-                                        + "work."+GLOBAL_HOTKEY_WARNING_GENERAL;
+        private static final String GLOBAL_HOTKEY_WARNING_ERROR = "<html><body style='width:300px;'>"
+                                        + Language.getString("settings.hotkeys.globalWarning.error")
+                                        + GLOBAL_HOTKEY_WARNING_GENERAL;
         
         private final JDialog dialog;
         private final ComboStringSetting actionId = new ComboStringSetting(new String[0]);
@@ -261,13 +262,13 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
         private Map<String, String> descriptions;
         private Hotkey preset;
         
-        private final JRadioButton regular = new JRadioButton("Regular");
-        private final JRadioButton applicationWide = new JRadioButton("Application");
-        private final JRadioButton global = new JRadioButton("Global");
+        private final JRadioButton regular = new JRadioButton(Language.getString("settings.hotkeys.scope.regular"));
+        private final JRadioButton applicationWide = new JRadioButton(Language.getString("settings.hotkeys.scope.application"));
+        private final JRadioButton global = new JRadioButton(Language.getString("settings.hotkeys.scope.global"));
         private final JLabel scopeTip = new JLabel();
         
-        private final JButton ok = new JButton("Done");
-        private final JButton cancel = new JButton("Cancel");
+        private final JButton ok = new JButton(Language.getString("settings.general.done"));
+        private final JButton cancel = new JButton(Language.getString("dialog.button.cancel"));
         
         public MyItemEditor(JDialog owner, Function<KeyStroke, Hotkey> getExistingHotkey) {
             this.getExistingHotkey = getExistingHotkey;
@@ -286,10 +287,10 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
                     Hotkey hotkey = getHotkeyForKeyStroke(newHotkey);
                     if (hotkey != null && hotkey != preset) {
                         String action = actionNames.get(hotkey.actionId);
-                        String message = "Used already: "+action;
+                        String message = Language.getString("settings.hotkeys.usedAlready", action);
                         hotkeyInfo.setText(message);
                         dialog.pack();
-                        JOptionPane.showMessageDialog(dialog, "Hotkey already used for action: "+action);
+                        JOptionPane.showMessageDialog(dialog, Language.getString("settings.hotkeys.usedAlreadyInfo", action));
                     } else {
                         hotkeyInfo.setText(null);
                         dialog.pack();
@@ -315,7 +316,7 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
                 }
             });
             
-            anonymousCustomCommand = new EditorStringSetting(owner, "Anonymous Custom Command", 10, false, false, "", new Editor.Tester() {
+            anonymousCustomCommand = new EditorStringSetting(owner, Language.getString("settings.hotkeys.anonCommand"), 10, false, false, "", new Editor.Tester() {
 
                 @Override
                 public String test(Window parent, Component component, int x, int y, String value) {
@@ -325,7 +326,7 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
                 }
             });
             anonymousCustomCommand.setInfo(SettingConstants.HTML_PREFIX
-                    +"Enter the command to execute, for example <code>/echo Currently open channels are: $(chans)</code>.");
+                    +Language.getString("settings.hotkeys.anonCommand.info"));
             anonymousCustomCommand.setShowInfoByDefault(true);
             anonymousCustomCommand.setSettingValue("");
             anonymousCustomCommand.setChangeListener(e -> {
@@ -334,7 +335,7 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
             anonymousCustomCommand.setSyntaxHighlighter(new CommandSyntaxHighlighter());
             
             dialog = new JDialog(owner);
-            dialog.setTitle("Edit Item");
+            dialog.setTitle(Language.getString("settings.general.editItem"));
             //hotkeyChooser.setEditable(false);
             dialog.setModal(true);
             
@@ -360,9 +361,9 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
             actionId.addActionListener(listener);
             global.addActionListener(listener);
             
-            regular.setToolTipText("Hotkey that can only be triggered if the focus is on the Chatty main window");
-            applicationWide.setToolTipText("Hotkey that can be triggered anywhere in Chatty");
-            global.setToolTipText("Hotkey that can be triggered globally on your computer");
+            regular.setToolTipText(Language.getString("settings.hotkeys.scope.regular.tip"));
+            applicationWide.setToolTipText(Language.getString("settings.hotkeys.scope.application.tip"));
+            global.setToolTipText(Language.getString("settings.hotkeys.scope.global.tip"));
 
             // Hotkey scope selection radio buttons
             final ButtonGroup scopeSelection = new ButtonGroup();
@@ -405,7 +406,7 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
             dialog.add(description, gbc);
             
             gbc = GuiUtil.makeGbc(0, 3, 1, 1);
-            JLabel hotkeyLabel = new JLabel("Hotkey:");
+            JLabel hotkeyLabel = new JLabel(Language.getString("settings.hotkeys.hotkey"));
             hotkeyLabel.setLabelFor(hotkeyChooser);
             dialog.add(hotkeyLabel, gbc);
             
@@ -460,9 +461,9 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
             
             // Set title
             if (edit) {
-                dialog.setTitle("Edit hotkey");
+                dialog.setTitle(Language.getString("settings.hotkeys.editTitle"));
             } else {
-                dialog.setTitle("Add hotkey");
+                dialog.setTitle(Language.getString("settings.hotkeys.addTitle"));
             }
             dialog.setLocationRelativeTo(c);
             
@@ -568,12 +569,12 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
             if (action != null
                     && RECOMMENDED_GLOBAL_ACTIONS.contains(action)) {
                 scopeTip.setVisible(true);
-                scopeTip.setText("Global scope recommended for this action");
+                scopeTip.setText(Language.getString("settings.hotkeys.recommendGlobal"));
             }
             else if (action != null
                     && (action.startsWith("dialog.") || RECOMMENDED_APPLICATION_ACTIONS.contains(action))) {
                 scopeTip.setVisible(true);
-                scopeTip.setText("Application scope recommended for this action");
+                scopeTip.setText(Language.getString("settings.hotkeys.recommendApplication"));
             }
             else {
                 scopeTip.setVisible(false);
@@ -604,7 +605,7 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
                 JOptionPane.showMessageDialog(dialog,
                         Chatty.HOTKEY ? GLOBAL_HOTKEY_WARNING_ERROR
                         : GLOBAL_HOTKEY_WARNING_VERSION,
-                        "Global Hotkeys not available",
+                        Language.getString("settings.hotkeys.globalWarning.title"),
                         JOptionPane.WARNING_MESSAGE);
                 globalHotkeysAvailableWarningShown = true;
             }
@@ -617,7 +618,7 @@ public class HotkeyEditor extends TableEditor<Hotkey> {
         public void setActions(Map<String, String> actions) {
             actionId.clear();
             if (actions.size() > 1) {
-                actionId.add((String)null, "--Select Action--");
+                actionId.add((String)null, Language.getString("settings.hotkeys.selectAction"));
             }
             actionId.addData(actions);
             this.actionNames = actions;

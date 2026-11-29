@@ -1,5 +1,6 @@
 package chatty.gui.components.settings;
 
+import chatty.lang.Language;
 import chatty.util.colors.HtmlColors;
 import chatty.gui.NamedColor;
 import java.awt.*;
@@ -52,7 +53,7 @@ class NamedColorsPanel extends AbstractColorChooserPanel {
 
     @Override
     public String getDisplayName() {
-        return "Named Colors";
+        return Language.getString("settings.colorChooser.namedColors");
     }
 
     @Override
@@ -210,7 +211,7 @@ class NamedColorsPanel extends AbstractColorChooserPanel {
             FontMetrics fontMetrics = g.getFontMetrics(TITLE_FONT);
             g.setFont(TITLE_FONT);
             g.setColor(Color.BLACK);
-            String text = "Click Color to select (X11 colors)";
+            String text = Language.getString("settings.colorChooser.namedColorsInfo");
             int textWidth = fontMetrics.stringWidth(text);
             int y = 10 + fontMetrics.getHeight();
             int x = getWidth() / 2 - textWidth / 2;

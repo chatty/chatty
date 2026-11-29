@@ -62,7 +62,7 @@ public class ImageSettings extends SettingsPanel {
         SettingsUtil.addLabeledComponent(usericons, "customUsericonScaleMode", 0, 3, 2, GridBagConstraints.WEST, customUsericonScaleMode);
         
         hiddenBadgesDialog = new HiddenBadgesDialog(d);
-        JButton hiddenBadgesButton = new JButton("View Hidden Badges");
+        JButton hiddenBadgesButton = new JButton(Language.getString("settings.hiddenBadges.button.view"));
         GuiUtil.smallButtonInsets(hiddenBadgesButton);
         hiddenBadgesButton.addActionListener(e -> {
             hiddenBadgesDialog.show(d);
@@ -127,11 +127,11 @@ public class ImageSettings extends SettingsPanel {
                 
                 @Override
                 public Usericon showEditor(Usericon preset, Component c, boolean edit, int column) {
-                    JOptionPane.showMessageDialog(c, "Badge types can be added through the Badge Context Menu (right-click on a Badge in chat).");
+                    JOptionPane.showMessageDialog(c, Language.getString("settings.hiddenBadges.addInfo"));
                     return null;
                 }
             });
-            editor.setModel(new ListTableModel<Usericon>(new String[]{"Badge Type"}) {
+            editor.setModel(new ListTableModel<Usericon>(new String[]{Language.getString("settings.hiddenBadges.column.type")}) {
 
                 @Override
                 public Object getValueAt(int rowIndex, int columnIndex) {
@@ -149,14 +149,13 @@ public class ImageSettings extends SettingsPanel {
 
             private Dialog() {
                 super(d);
-                setTitle("Hidden Badges");
+                setTitle(Language.getString("settings.hiddenBadges.title"));
                 setModal(true);
                 setLayout(new GridBagLayout());
 
                 GridBagConstraints gbc;
                 gbc = SettingsDialog.makeGbc(0, 1, 1, 1);
-                add(new JLabel(SettingConstants.HTML_PREFIX + "All types of badges on this list won't show up in chat. Custom Badges always take precedence though, so if e.g. you have configured a custom Partner badge, then it may show up even if it is hidden here.<br /><br />"
-                        + "It is also possible to add a Custom Badge with no image to hide a badge, which allows for more control over which badge should be hidden under what conditions."), gbc);
+                add(new JLabel(SettingConstants.HTML_PREFIX + Language.getString("settings.hiddenBadges.info")), gbc);
 
                 gbc = SettingsDialog.makeGbc(0, 2, 1, 1);
                 gbc.weightx = 1;

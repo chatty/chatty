@@ -2,6 +2,7 @@
 package chatty.gui.components.settings;
 
 import chatty.SettingsManager;
+import chatty.lang.Language;
 import java.awt.GridBagConstraints;
 import static java.awt.GridBagConstraints.EAST;
 import static java.awt.GridBagConstraints.WEST;
@@ -25,13 +26,13 @@ public class NameSettings extends SettingsPanel {
         
         GridBagConstraints gbc;
         
-        JPanel main = addTitledPanel("Names / Localized Names", 0);
+        JPanel main = addTitledPanel(Language.getString("settings.section.names"), 0);
         
         Map<Long, String> displayNamesModeSettings = new LinkedHashMap<>();
-        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_USERNAME, "Username Only");
-        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_CAPITALIZED, "Capitalized Only");
-        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_LOCALIZED, "Localized Only");
-        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_BOTH, "Localized+Username");
+        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_USERNAME, Language.getString("settings.displayNamesMode.option.username"));
+        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_CAPITALIZED, Language.getString("settings.displayNamesMode.option.capitalized"));
+        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_LOCALIZED, Language.getString("settings.displayNamesMode.option.localized"));
+        displayNamesModeSettings.put(SettingsManager.DISPLAY_NAMES_MODE_BOTH, Language.getString("settings.displayNamesMode.option.both"));
         
         ComboLongSetting displayNamesMode = new ComboLongSetting(displayNamesModeSettings);
         d.addLongSetting("displayNamesMode", displayNamesMode);
@@ -43,17 +44,15 @@ public class NameSettings extends SettingsPanel {
         
         SettingsUtil.addLabeledComponent(main, "displayNamesModeUserlist", 0, 1, 2, EAST, displayNamesModeUserlist);
         
-        main.add(new JLabel("<html><body style=\"width:300px\">Note: "
-                + "Localized/Capitalized names in the Userlist are only "
-                + "available if that user said something in chat."),
+        main.add(new JLabel("<html><body style=\"width:300px\">"
+                + Language.getString("settings.displayNamesMode.note")),
                 d.makeGbc(0, 2, 3, 1));
         
         
-        main.add(d.addSimpleBooleanSetting("capitalizedNames", "Capitalize First Letter if no display name available",
-                "Requires a restart of Chatty to have any effect."),
+        main.add(d.addSimpleBooleanSetting("capitalizedNames"),
                 d.makeGbc(0, 3, 3, 1, GridBagConstraints.WEST));
 
-        JPanel other = addTitledPanel("Other", 1);
+        JPanel other = addTitledPanel(Language.getString("settings.section.other"), 1);
         
         //----------
         // Mentions
@@ -129,8 +128,10 @@ public class NameSettings extends SettingsPanel {
         //--------------------------
         // Custom Names
         //--------------------------
-        JPanel custom = addTitledPanel("Custom Names", 2, true);
-        customNamesEditor = d.addStringMapSetting("customNames", 270, 200, "Twitch Username", "Custom Name");
+        JPanel custom = addTitledPanel(Language.getString("settings.section.customNames"), 2, true);
+        customNamesEditor = d.addStringMapSetting("customNames", 270, 200,
+                Language.getString("settings.customNames.column.username"),
+                Language.getString("settings.customNames.column.name"));
         customNamesEditor.setKeyFilter("[^\\w]");
         
         gbc = d.makeGbc(0, 0, 1, 1);
@@ -142,10 +143,7 @@ public class NameSettings extends SettingsPanel {
         gbc = d.makeGbc(1, 0, 1, 1);
         gbc.anchor = GridBagConstraints.NORTH;
         custom.add(new JLabel("<html><body style='width:100px'>"
-                + "Define custom names for individual users which are displayed "
-                + "in the chat and userlist.<br /><br />"
-                + "You can also open these settings through the User Context"
-                + "Menu (right-click on name in chat, <code>Miscellaneous -> Set name</code>)."), gbc);
+                + Language.getString("settings.customNames.info")), gbc);
     }
     
     public void editCustomName(String item) {

@@ -74,9 +74,9 @@ public class LogSettings extends SettingsPanel {
         cards.setPreferredSize(new Dimension(220,130));
         
         final ChannelFormatter formatter = new ChannelFormatter();
-        ListSelector whitelist = d.addListSetting("logWhitelist", "Chatlog Whitelist", 1, 1, true, true);
+        ListSelector whitelist = d.addListSetting("logWhitelist", Language.getString("settings.listType.logWhitelist"), 1, 1, true, true);
         whitelist.setDataFormatter(formatter);
-        ListSelector blacklist = d.addListSetting("logBlacklist", "Chatlog Blacklist", 1, 1, true, true);
+        ListSelector blacklist = d.addListSetting("logBlacklist", Language.getString("settings.listType.logBlacklist"), 1, 1, true, true);
         blacklist.setDataFormatter(formatter);
         
         cards.add(whitelist, "whitelist");
@@ -102,8 +102,8 @@ public class LogSettings extends SettingsPanel {
         gbc.weightx = 1;
         modePanel.add(info, gbc);
         
-        JPanel typesPanel = createTitledPanel("Message Types");
-        JPanel extraPanel = createTitledPanel("Extra log file");
+        JPanel typesPanel = createTitledPanel(Language.getString("settings.log.section.types"));
+        JPanel extraPanel = createTitledPanel(Language.getString("settings.log.section.extra"));
         
         JCheckBox logMessages = d.addSimpleBooleanSetting("logMessage");
         JCheckBox logIgnored = d.addSimpleBooleanSetting("logIgnored");
@@ -164,12 +164,8 @@ public class LogSettings extends SettingsPanel {
                             d.settings,
                             "[12:34:56]"));
                     
-                    GuiUtil.showNonModalMessage(parent, "Example",
-                            String.format("Regular message:<br />%s<br /><br />"
-                                    + "Action message:<br />%s<br /><br />"
-                                    + "More badges, no localized name:<br />%s<br /><br />"
-                                    + "No badges:<br />%s<br /><br />"
-                                    + "(The timestamp may not represent your current log timestamp setting.)",
+                    GuiUtil.showNonModalMessage(parent, Language.getString("settings.general.example"),
+                            Language.getString("settings.log.templateExample",
                                     Helper.htmlspecialchars_encode(normalResult),
                                     Helper.htmlspecialchars_encode(actionResult),
                                     Helper.htmlspecialchars_encode(badgesResult),

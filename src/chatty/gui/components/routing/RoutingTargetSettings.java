@@ -1,6 +1,7 @@
 
 package chatty.gui.components.routing;
 
+import chatty.lang.Language;
 import chatty.util.MiscUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -124,12 +125,12 @@ public class RoutingTargetSettings {
     }
     
     public String makeSettingsInfo() {
-        String info = openOnMessageValues.get((long) openOnMessage);
+        String info = getOpenOnMessageLabel((long) openOnMessage);
         if (multiChannel == 1) {
-            info += ", by channel";
+            info += Language.getString("settings.routing.info.byChannel");
         }
         else if (multiChannel == 2) {
-            info += ", by channel/all";
+            info += Language.getString("settings.routing.info.byChannelAll");
         }
         return info;
     }
@@ -239,7 +240,16 @@ public class RoutingTargetSettings {
     }
     
     public static Map<Long, String> getOpenOnMessageValues() {
-        return new HashMap<>(openOnMessageValues);
+        Map<Long, String> result = new HashMap<>();
+        for (Long key : openOnMessageValues.keySet()) {
+            result.put(key, getOpenOnMessageLabel(key));
+        }
+        return result;
+    }
+
+    private static String getOpenOnMessageLabel(long value) {
+        String label = Language.getStringNull("settings.routing.openOnMessage."+value);
+        return label != null ? label : openOnMessageValues.get(value);
     }
     
 }

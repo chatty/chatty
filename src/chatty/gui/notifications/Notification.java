@@ -5,6 +5,7 @@ import chatty.Addressbook;
 import chatty.Helper;
 import chatty.User;
 import chatty.gui.Highlighter;
+import chatty.lang.Language;
 import chatty.util.colors.HtmlColors;
 import chatty.util.StringUtil;
 import chatty.util.commands.CustomCommand;
@@ -57,6 +58,16 @@ public class Notification {
             this(name, new ArrayList<>());
         }
         
+        /**
+         * Localized label for display, falls back to the English label.
+         *
+         * @return
+         */
+        public String getLabel() {
+            String result = Language.getStringNull("notification.type."+name().toLowerCase(java.util.Locale.ENGLISH));
+            return result != null ? result : label;
+        }
+
         private static List<TypeOption> createStreamStatusSubtypes() {
             return new ArrayList<>(Arrays.asList(
                     TypeOption.NOW_LIVE,
@@ -114,6 +125,16 @@ public class Notification {
             this.id = id;
         }
         
+        /**
+         * Localized label for display, falls back to the English label.
+         *
+         * @return
+         */
+        public String getLabel() {
+            String result = Language.getStringNull("notification.state."+name().toLowerCase(java.util.Locale.ENGLISH));
+            return result != null ? result : label;
+        }
+
         public static State getTypeFromId(int triggerStateId) {
             for (State type : values()) {
                 if (type.id == triggerStateId) {
@@ -340,15 +361,15 @@ public class Notification {
     }
 
     public String getDesktopState() {
-        return desktopState.label;
+        return desktopState.getLabel();
     }
     
     public String getSoundState() {
-        return soundState.label;
+        return soundState.getLabel();
     }
     
     public String getMessageState() {
-        return messageState.label;
+        return messageState.getLabel();
     }
     
     public boolean hasEnabled() {
