@@ -3,6 +3,7 @@ package chatty.gui.components.menus;
 
 import chatty.Chatty;
 import static chatty.gui.components.menus.ContextMenuHelper.ICON_WEB;
+import chatty.lang.Language;
 import chatty.util.StringUtil;
 import chatty.util.api.CachedImage;
 import chatty.util.api.usericons.Usericon;
@@ -24,7 +25,7 @@ public class UsericonContextMenu extends ContextMenu {
 
         if (usericon.type == Usericon.Type.CHANNEL_LOGO) {
             addItem("badgeImage", usericonImage.getSizeString(), ContextMenuHelper.ICON_IMAGE);
-            addItem("hideChannelLogo", "Hide channel logo");
+            addItem("hideChannelLogo", Language.getString("usericonCm.hideChannelLogo"));
             return;
         }
         
@@ -32,9 +33,9 @@ public class UsericonContextMenu extends ContextMenu {
         // General Description
         //--------------------
         if (usericon.metaTitle.isEmpty()) {
-            addItem("", "Badge: "+usericon.type.label);
+            addItem("", Language.getString("usericonCm.badge", usericon.type.label));
         } else {
-            addItem("", "Badge: "+usericon.metaTitle);
+            addItem("", Language.getString("usericonCm.badge", usericon.metaTitle));
             if (!usericon.metaTitle.equals(usericon.metaDescription) && !usericon.metaDescription.isEmpty()) {
                 addItem("", StringUtil.shortenTo(usericon.metaDescription, 30));
             }
@@ -43,37 +44,37 @@ public class UsericonContextMenu extends ContextMenu {
         
         if (usericon.source != Usericon.SOURCE_CUSTOM) {
             addSeparator();
-            addItem("hideUsericonOfBadgeType", "Hide badges of this type");
+            addItem("hideUsericonOfBadgeType", Language.getString("usericonCm.hideType"));
         }
         
         //--------
         // Submenu
         //--------
-        String infoMenu = "More..";
+        String infoMenu = Language.getString("cm.more");
         if (usericon.source == Usericon.SOURCE_CUSTOM) {
-            infoMenu = "Custom Usericon";
+            infoMenu = Language.getString("usericonCm.custom");
         }
         if (!usericon.badgeType.isEmpty()) {
-            addItem("copyBadgeType", "ID/Version: "+usericon.badgeType.toString(), -1, infoMenu, ContextMenuHelper.ICON_COPY);
+            addItem("copyBadgeType", Language.getString("usericonCm.idVersion", usericon.badgeType.toString()), -1, infoMenu, ContextMenuHelper.ICON_COPY);
         }
         if (usericon.restriction != null) {
             if (usericon.restriction.isEmpty()) {
-                addItem("", "No Restriction", infoMenu);
+                addItem("", Language.getString("usericonCm.noRestriction"), infoMenu);
             } else {
-                addItem("", "Restriction: "+usericon.restriction, infoMenu);
+                addItem("", Language.getString("usericonCm.restriction", usericon.restriction), infoMenu);
             }
         }
         if (!usericon.channelRestriction.isEmpty()) {
-            addItem("", "Channel: "+usericon.channelRestriction, infoMenu);
+            addItem("", Language.getString("usericonCm.channel", usericon.channelRestriction), infoMenu);
         }
         if (usericon.source != Usericon.SOURCE_CUSTOM) {
             if (usericon.badgeType.isEmpty()) {
-                addItem("addUsericonOfBadgeType", "Override/Hide (" + usericon.type.label + ")", infoMenu);
+                addItem("addUsericonOfBadgeType", Language.getString("usericonCm.override", usericon.type.label), infoMenu);
             }
             else {
                 addSeparator(infoMenu);
-                addItem("addUsericonOfBadgeType", "Override/Hide (" + usericon.badgeType + ")", infoMenu);
-                addItem("addUsericonOfBadgeTypeAllVariants", "Override/Hide (all " + usericon.badgeType.id + " variants)", infoMenu);
+                addItem("addUsericonOfBadgeType", Language.getString("usericonCm.override", String.valueOf(usericon.badgeType)), infoMenu);
+                addItem("addUsericonOfBadgeTypeAllVariants", Language.getString("usericonCm.overrideAll", usericon.badgeType.id), infoMenu);
             }
         }
         
@@ -82,7 +83,7 @@ public class UsericonContextMenu extends ContextMenu {
         //---------
         if (!usericon.metaUrl.isEmpty()) {
             addSeparator();
-            addItem("usericonUrl", "Click for info", ICON_WEB);
+            addItem("usericonUrl", Language.getString("usericonCm.info"), ICON_WEB);
         }
     }
     

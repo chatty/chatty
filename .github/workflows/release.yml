@@ -1,0 +1,90 @@
+# Builds the release files and publishes them as a GitHub release.
+#
+# Runs when a tag like "v0.29.1-tw" is pushed, or manually for an existing tag.
+# The tag must be "v" + Chatty.VERSION (src/chatty/Chatty.java), which is also
+# used in the file names. Release notes are taken from
+# .github/release-notes/<tag>.md if it exists.
+#
+# Chatty's update check reads the releases of this repository (see
+# chatty.util.GitHub). The automatic update downloads and runs the
+# "*_win_standalone_setup.exe" (standalone version) or "*_win_setup.exe" (JAR
+# version) installer, so both are attached to every release.
+#
+# Increase a number for new versions (e.g. "0.29.2-tw"). A number after the
+# letters ("0.29-tw2") is treated as a beta and compares as older.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release (e.g. v0.29.1-tw)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # Gradle 8.2.1 runs on Java 17, which also provides jpackage for the
+      # Windows standalone version (bundles a Java runtime)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Inno Setup 6 builds the installers (setup/*.iss-template). It's not
+      # always preinstalled on the runner, so install a pinned version if needed.
+      - name: Find Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version 6.7.1 -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "ISCC.exe not found at $iscc"
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "ISCC=$iscc"
+
+      - name: Build release files
+        shell: pwsh
+        run: ./gradlew.bat release windowsZip innosetup innosetupStandalone "-PjpackagePath=$env:JAVA_HOME\bin\jpackage.exe" "-PinnosetupPath=$env:ISCC" --no-daemon
+
+      # Also catches a tag that doesn't match Chatty.VERSION
+      - name: Check release files
+        shell: bash
+        run: |
+          ls -l build/releases
+          version="${TAG#v}"
+          for f in "Chatty_${version}.zip" "Chatty_${version}_win_standalone.zip" \
+                   "Chatty_${version}_win_setup.exe" "Chatty_${version}_win_standalone_setup.exe"; do
+            if [ ! -f "build/releases/$f" ]; then
+              echo "::error::Missing build/releases/$f"
+              exit 1
+            fi
+          done
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/${TAG}.md"
+          files=(build/releases/*.zip build/releases/*.exe)
+          if [ -f "$notes" ]; then
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "Chatty $TAG" --notes-file "$notes"
+          else
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "Chatty $TAG" --generate-notes
+          fi

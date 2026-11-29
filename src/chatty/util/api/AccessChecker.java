@@ -1,6 +1,7 @@
 
 package chatty.util.api;
 
+import chatty.AccountManager;
 import chatty.TwitchClient;
 import chatty.User;
 import chatty.gui.components.eventlog.EventLog;
@@ -82,13 +83,31 @@ public class AccessChecker {
     private boolean check(String accessId, User user, UserType userType, TokenInfo.Scope... scopes) {
         if (user != null) {
             if (userType == UserType.BROADCASTER) {
-                return user.isBroadcaster() && check(accessId, scopes);
+                return user.isBroadcaster() && checkForChannel(accessId, user.getChannel(), scopes);
             }
             else if (userType == UserType.MODERATOR) {
-                return (user.isBroadcaster() || user.isModerator()) && check(accessId, scopes);
+                return (user.isBroadcaster() || user.isModerator()) && checkForChannel(accessId, user.getChannel(), scopes);
             }
         }
         return false;
+    }
+    
+    /**
+     * Check the scopes of the account the channel is joined with, which may be
+     * an additional account.
+     */
+    private boolean checkForChannel(String accessId, String channel, TokenInfo.Scope... scopes) {
+        String account = client.getChannelAccount(channel);
+        AccountManager.Account accountData = client.accounts.getAccount(account);
+        if (accountData == null) {
+            return check(accessId, scopes);
+        }
+        for (TokenInfo.Scope scope : scopes) {
+            if (!accountData.hasScope(scope.scope)) {
+                return false;
+            }
+        }
+        return true;
     }
     
     private boolean check(String accessId, TokenInfo.Scope... scopes) {

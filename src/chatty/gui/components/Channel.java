@@ -248,8 +248,35 @@ public final class Channel extends JPanel {
     
     private void updateContentData() {
         if (content != null) {
-            content.setTitle(getName());
+            if (account != null) {
+                content.setTitle(getName()+" ["+account+"]");
+            }
+            else {
+                content.setTitle(getName());
+            }
         }
+    }
+    
+    /**
+     * The additional account this channel is joined with.
+     */
+    private String account;
+    
+    /**
+     * Set the additional account this channel is joined with, which is shown
+     * in the tab title.
+     * 
+     * @param account The account name, or null if joined with the main account
+     */
+    public void setAccount(String account) {
+        if (!java.util.Objects.equals(this.account, account)) {
+            this.account = account;
+            updateContentData();
+        }
+    }
+    
+    public String getAccount() {
+        return account;
     }
     
     public void init() {

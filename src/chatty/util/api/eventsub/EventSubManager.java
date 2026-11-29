@@ -49,13 +49,27 @@ public class EventSubManager {
     private boolean loggedTopicsYet;
     
     public EventSubManager(String server, final EventSubListener listener, TwitchApi api) {
+        this(server, listener, api, null);
+    }
+    
+    /**
+     * Create an EventSub manager for an additional account.
+     * 
+     * @param server The server
+     * @param listener The listener
+     * @param api The api
+     * @param tokenSupplier Provides the token of the account, which is used to
+     * manage subscriptions (null for the main account)
+     */
+    public EventSubManager(String server, final EventSubListener listener, TwitchApi api,
+            java.util.function.Supplier<String> tokenSupplier) {
         this.api = api;
         this.listener = listener;
-        this.c = init(server);
+        this.c = init(server, tokenSupplier);
         this.raidTopicManager = new RaidTopicManager(this, api);
     }
     
-    private Connections init(String server) {
+    private Connections init(String server, java.util.function.Supplier<String> tokenSupplier) {
         try {
             return new Connections(new URI(server), new ConnectionsMessageHandler() {
                 
@@ -107,7 +121,7 @@ public class EventSubManager {
                     }
                 }
                 
-            }, api);
+            }, api, tokenSupplier);
         }
         catch (URISyntaxException ex) {
             LOGGER.warning("[EventSub] Invalid server: "+server);

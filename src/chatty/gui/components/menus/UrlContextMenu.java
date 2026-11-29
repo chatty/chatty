@@ -4,6 +4,7 @@ package chatty.gui.components.menus;
 import chatty.Helper;
 import chatty.Room;
 import chatty.User;
+import chatty.lang.Language;
 import java.awt.event.ActionEvent;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,21 +33,21 @@ public class UrlContextMenu extends ContextMenu {
         this.listener = listener;
         
         if (deleted) {
-            addItem("","Warning: Link may be malicious");
+            addItem("",Language.getString("urlCm.malicious"));
             addSeparator();
         }
-        addItem("open", "Open link");
-        addItem("copy", "Copy to clipboard");
+        addItem("open", Language.getString("urlCm.open"));
+        addItem("copy", Language.getString("urlCm.copy"));
         
         channel = Helper.getChannelFromUrl(url);
         if (channel != null && Helper.isValidChannel(channel)) {
             addSeparator();
-            addItem("join", "Join #"+channel);
+            addItem("join", Language.getString("userCm.join", channel));
             Helper.TwitchPopoutUrlInfo popoutInfo = Helper.getPopoutUrlInfo(url);
             if (popoutInfo != null && popoutInfo.username != null) {
                 addSeparator();
                 dummyUser = new User(popoutInfo.username, Room.EMPTY);
-                addItem("userinfo.#"+channel, String.format("User: %s in #%s",
+                addItem("userinfo.#"+channel, Language.getString("urlCm.user",
                         popoutInfo.username, channel));
             }
         }

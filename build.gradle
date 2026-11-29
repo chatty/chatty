@@ -163,7 +163,8 @@ task javapackagerBuild(type: Exec, group: 'build') {
 		'--java-options', '-Xmx600M',
 		'--java-options', '-Dsun.java2d.d3d=false',
 		'--icon', 'assets-bundle/Chatty.ico',
-		'--app-version', project.version.replace("-",".").replace("b","0."),
+		// Only numbers allowed (e.g. "0.29-tw" -> "0.29")
+		'--app-version', project.version.replace("-",".").replace("b","0.").replaceAll(/[^0-9.]/, "").replaceAll(/\.+$/, ""),
 		'--arguments', '-abc',
 		'--add-launcher', 'ChattyPortable=assets-bundle/LauncherPortable.properties']
 	commandLine command
@@ -304,6 +305,8 @@ task innosetupStandalone(type: Exec, group: 'build') {
                 into 'runtime/lib/fonts/fallback'
             }
             from 'assets-bundle/readme-bundle.txt'
+            // For SetupIconFile (setup/_common.iss-part), as in the innosetup task
+            from 'assets-bundle/Chatty.ico'
             into("${innosetupDir2}/pack")
         }
         def command = [innosetupPath, "/Q", "${innosetupDir2}\\setup.iss"]

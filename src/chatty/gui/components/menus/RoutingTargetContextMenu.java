@@ -27,8 +27,8 @@ public class RoutingTargetContextMenu extends ContextMenu {
                                     int showChannelName) {
         
         if (openChannels != null) {
-            addItem("clearAll", "Clear all");
-            addItem("clearCurrent", "Clear current");
+            addItem("clearAll", Language.getString("routingCm.clearAll"));
+            addItem("clearCurrent", Language.getString("routingCm.clearCurrent"));
             addSeparator();
             DockedDialogHelper.addChannelSelectionToContextMenu(
                     this,
@@ -39,7 +39,7 @@ public class RoutingTargetContextMenu extends ContextMenu {
                     currentChannel);
         }
         else {
-            addItem("clearAll", "Clear");
+            addItem("clearAll", Language.getString("highlightedDialog.cm.clear"));
         }
         addSeparator();
         addChannelLogoOptions(this, channelLogoValue);

@@ -17,7 +17,25 @@ public class GitHub {
     
     private static final Logger LOGGER = Logger.getLogger(GitHub.class.getName());
     
-    private static final String URL = "https://api.github.com/repos/chatty/chatty/releases";
+    /**
+     * The repository whose releases the update check uses. This fork
+     * publishes its own releases, so updates aren't offered from the original
+     * Chatty repository (installing those would replace the fork).
+     */
+    public static final String REPOSITORY = "Lother/chatty";
+    
+    private static final String URL = "https://api.github.com/repos/"+REPOSITORY+"/releases";
+    
+    /**
+     * The GitHub page of the given release (which also lists the SHA-256
+     * checksums of the files).
+     * 
+     * @param release
+     * @return The URL
+     */
+    public static String getReleasePageUrl(Release release) {
+        return "https://github.com/"+REPOSITORY+"/releases/tag/"+release.getTag();
+    }
     
     public static Releases getReleases() {
         UrlRequest request = new UrlRequest(URL);

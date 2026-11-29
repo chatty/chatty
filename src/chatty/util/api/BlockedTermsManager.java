@@ -50,7 +50,7 @@ public class BlockedTermsManager {
                 currentListener = listener;
                 currentRequestCount = 1;
             }
-            requests.getBlockedTerms(streamId, streamName, null);
+            requests.getBlockedTerms(requests.getIdentity(streamName), streamId, streamName, null);
         }
         else {
             listener.accept(cached);
@@ -88,7 +88,7 @@ public class BlockedTermsManager {
                     // Next partial request
                     currentTerms = parsed;
                     currentRequestCount++;
-                    requests.getBlockedTerms(streamId, streamName, cursor);
+                    requests.getBlockedTerms(requests.getIdentity(streamName), streamId, streamName, cursor);
                 }
                 else {
                     // Requests finished, return data

@@ -47,7 +47,7 @@ public class UserContextMenu extends ContextMenu {
             List<UserRoom> rooms = client.getOpenUserRooms(user);
             Collections.sort(rooms);
             if (rooms.isEmpty()) {
-                addItem("", "No rooms", ROOMS_MENU);
+                addItem("", Language.getString("userCm.noRooms"), ROOMS_MENU);
             }
             else {
                 for (UserRoom userRoom : rooms) {
@@ -73,8 +73,8 @@ public class UserContextMenu extends ContextMenu {
         addItem("join", Language.getString("userCm.join", user.getName()));
         addSeparator();
         if (autoModMsgId != null) {
-            addItem("autoModApprove", "Approve");
-            addItem("autoModDeny", "Deny");
+            addItem("autoModApprove", Language.getString("userCm.autoModApprove"));
+            addItem("autoModDeny", Language.getString("userCm.autoModDeny"));
             addSeparator();
         }
         
@@ -88,13 +88,13 @@ public class UserContextMenu extends ContextMenu {
         addItem("setcolor", Language.getString("userCm.setColor"), MISC_MENU);
         addItem("setname", Language.getString("userCm.setName"), MISC_MENU);
         addSeparator(MISC_MENU);
-        addItem("notes", "Notes", MISC_MENU);
+        addItem("notes", Language.getString("userCm.notes"), MISC_MENU);
         
         // Get the preset categories from the addressbook, which may be empty
         // if not addressbook is set to this user
         List<String> presetCategories = user.getPresetCategories();
         if (presetCategories != null) {
-            final String submenu = "Addressbook";
+            final String submenu = Language.getString("menubar.dialog.addressbook");
             
             // Get this user's categories. If this is null, then the user isn't
             // in the addressbook

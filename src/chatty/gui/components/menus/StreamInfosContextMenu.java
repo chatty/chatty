@@ -37,7 +37,7 @@ public class StreamInfosContextMenu extends ContextMenu {
         }
         
         if (!selected.isEmpty()) {
-            addItem("openChannelInfo", "Info: "+selected.get(0).getStream());
+            addItem("openChannelInfo", Language.getString("streamsCm.info", selected.get(0).getStream()));
             addSeparator();
             
             ContextMenuHelper.addStreamsOptions(this, streams.size(), Parameters.create(StringUtil.join(streams, " ")));
@@ -75,7 +75,7 @@ public class StreamInfosContextMenu extends ContextMenu {
             addSeparator();
             addItem("manualRefreshStreams", Language.getString("streams.cm.refresh"));
             addSeparator();
-            addCheckboxItem("dockToggleDocked", "Dock as tab", docked);
+            addCheckboxItem("dockToggleDocked", Language.getString("cm.dockAsTab"), docked);
         }
     }
     
