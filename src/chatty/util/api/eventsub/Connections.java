@@ -65,7 +65,19 @@ public class Connections {
     
     private int connIdCounter;
     
+    /**
+     * Provides the token to manage subscriptions with, null to use the main
+     * account.
+     */
+    private final java.util.function.Supplier<String> tokenSupplier;
+    
     public Connections(URI server, ConnectionsMessageHandler handler, TwitchApi api) {
+        this(server, handler, api, null);
+    }
+    
+    public Connections(URI server, ConnectionsMessageHandler handler, TwitchApi api,
+            java.util.function.Supplier<String> tokenSupplier) {
+        this.tokenSupplier = tokenSupplier;
         this.connections = new HashMap<>();
         this.server = server;
         this.handler = handler;
@@ -475,7 +487,7 @@ public class Connections {
     private void registerTopic(Connection c, Topic topic) {
         String sessionId = c.getSessionId();
         requestPending.add(topic);
-        api.addEventSub(topic.make(sessionId), r -> {
+        java.util.function.Consumer<chatty.util.api.eventsub.EventSubAddResult> addResult = r -> {
             if (!r.hasError) {
                 synchronized (Connections.this) {
                     // Check if connection has reconnected in the meantime
@@ -517,7 +529,13 @@ public class Connections {
                 }
                 log("Error: "+topic+" / "+getDebugText(), c.id);
             }
-        });
+        };
+        if (tokenSupplier != null) {
+            api.addEventSub(tokenSupplier.get(), topic.make(sessionId), addResult);
+        }
+        else {
+            api.addEventSub(topic.make(sessionId), addResult);
+        }
     }
     
     /**
@@ -574,7 +592,7 @@ public class Connections {
         }
         Debugging.println("es", "Unregister %s", topic);
         requestPending.add(topic);
-        api.removeEventSub(topic.getId(), r -> {
+        java.util.function.Consumer<Integer> removeResult = r -> {
             if (r == 204 || r == 404) {
                 synchronized (Connections.this) {
                     if (topic.getCost() > 0 && r == 204) {
@@ -594,7 +612,13 @@ public class Connections {
                     requestPending.remove(topic);
                 }
             }
-        });
+        };
+        if (tokenSupplier != null) {
+            api.removeEventSub(tokenSupplier.get(), topic.getId(), removeResult);
+        }
+        else {
+            api.removeEventSub(topic.getId(), removeResult);
+        }
         return true;
     }
     

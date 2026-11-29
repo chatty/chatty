@@ -855,6 +855,22 @@ public class TwitchApi {
         requests.removeEventSub(id, listener);
     }
     
+    /**
+     * Add an EventSub subscription using the given token (for example of an
+     * additional account).
+     */
+    public void addEventSub(String token, String body, Consumer<EventSubAddResult> listener) {
+        requests.addEventSub(token, body, listener);
+    }
+    
+    /**
+     * Remove an EventSub subscription using the given token (for example of
+     * an additional account).
+     */
+    public void removeEventSub(String token, String id, Consumer<Integer> listener) {
+        requests.removeEventSub(token, id, listener);
+    }
+    
     public void getEventSubSubs(Consumer<EventSubSubs> listener) {
         requests.getEventSubSubs(null, listener, null);
     }

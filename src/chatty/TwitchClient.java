@@ -167,6 +167,12 @@ public class TwitchClient {
     public final TwitchApi api;
     
     public final EventSubManager eventSub;
+
+    /**
+     * EventSub for additional accounts (subscriptions are per account), by
+     * account name.
+     */
+    private final Map<String, EventSubManager> accountEventSubs = new HashMap<>();
     
     public final EmotesetManager emotesetManager;
     
@@ -741,16 +747,64 @@ public class TwitchClient {
         // Check if not on any associated channel anymore
         if (!c.onOwnerChannel(room.getOwnerChannel())) {
             frankerFaceZ.left(room.getOwnerChannel());
-            eventSub.unlistenRaid(room.getStream());
-            eventSub.unlistenPoll(room.getStream());
-            eventSub.unlistenShield(room.getStream());
-            eventSub.unlistenShoutouts(room.getStream());
-            eventSub.unlistenModActions(room.getStream());
-            eventSub.unlistenAutoMod(room.getStream());
-            eventSub.unlistenSuspicousMessage(room.getStream());
-            eventSub.unlistenWarnings(room.getStream());
-            eventSub.unlistenMessageHeld(room.getStream());
+            unlistenEventSub(room.getStream());
         }
+    }
+
+    /**
+     * Remove EventSub topics of the given stream, of all accounts.
+     *
+     * @param stream
+     */
+    private void unlistenEventSub(String stream) {
+        if (stream == null) {
+            return;
+        }
+        for (EventSubManager es : getAllEventSubs()) {
+            es.unlistenRaid(stream);
+            es.unlistenPoll(stream);
+            es.unlistenShield(stream);
+            es.unlistenShoutouts(stream);
+            es.unlistenModActions(stream);
+            es.unlistenAutoMod(stream);
+            es.unlistenSuspicousMessage(stream);
+            es.unlistenWarnings(stream);
+            es.unlistenMessageHeld(stream);
+        }
+    }
+
+    /**
+     * The EventSub manager for the given account.
+     *
+     * @param account The name of an additional account, or null for the main
+     * account
+     * @return The EventSub manager (created if necessary)
+     */
+    private EventSubManager getEventSub(String account) {
+        if (account == null) {
+            return eventSub;
+        }
+        synchronized (accountEventSubs) {
+            EventSubManager result = accountEventSubs.get(account);
+            if (result == null) {
+                result = new EventSubManager("wss://eventsub.wss.twitch.tv/ws", new EventSubResults(), api, () -> {
+                    AccountManager.Account accountData = accounts.getAccount(account);
+                    return accountData != null ? accountData.token : "";
+                });
+                result.setLocalUsername(account);
+                accountEventSubs.put(account, result);
+            }
+            return result;
+        }
+    }
+
+    private List<EventSubManager> getAllEventSubs() {
+        List<EventSubManager> result = new ArrayList<>();
+        result.add(eventSub);
+        synchronized (accountEventSubs) {
+            result.addAll(accountEventSubs.values());
+        }
+        return result;
     }
     
     private void addressbookCommands(String channel, User user, String text) {
@@ -816,6 +870,8 @@ public class TwitchClient {
      * account
      */
     public void setChannelAccount(String channel, String account) {
+        // Topics are added again for the new account once joined
+        unlistenEventSub(Helper.toStream(channel));
         c.setChannelAccount(channel, account);
         g.updateChannelAccount(channel);
     }
@@ -827,8 +883,20 @@ public class TwitchClient {
      * @param account The account name
      */
     public void removeAccount(String account) {
+        for (String channel : c.getOpenChannels()) {
+            if (account.equals(c.getAccount(channel))) {
+                unlistenEventSub(Helper.toStream(channel));
+            }
+        }
         c.accountRemoved(account);
         accounts.removeAccount(account);
+        EventSubManager es;
+        synchronized (accountEventSubs) {
+            es = accountEventSubs.remove(account);
+        }
+        if (es != null) {
+            es.disconnect();
+        }
     }
     
     public void clearUserList() {
@@ -2746,7 +2814,7 @@ public class TwitchClient {
     private void handleModAction(ModActionPayload data) {
         if (data.stream != null) {
             String channel = Helper.toChannel(data.stream);
-            g.printModerationAction(data, data.created_by.equals(c.getUsername()));
+            g.printModerationAction(data, isOwnUsername(data.created_by));
             chatLog.modAction(data);
 
             boolean addedTargetUserInfo = false;
@@ -3513,7 +3581,9 @@ public class TwitchClient {
         Pronouns.instance().saveCache();
         c.disconnect();
         frankerFaceZ.disconnectWs();
-        eventSub.disconnect();
+        for (EventSubManager es : getAllEventSubs()) {
+            es.disconnect();
+        }
         g.cleanUp();
         chatLog.close();
         System.exit(0);
@@ -3568,22 +3638,28 @@ public class TwitchClient {
     private class Messages implements TwitchConnection.ConnectionListener {
         
         private void checkEventSubListen(User user) {
-            // Is user the local user (can be on any channel though)
-            if (!user.getName().equals(c.getUsername())
+            // Is user the local user (can be on any channel though), which
+            // may be an additional account the channel is joined with
+            String account = c.getAccount(user.getChannel());
+            String localName = account != null ? account : c.getUsername();
+            if (!user.getName().equals(localName)
                     || user.getStream() == null) {
                 return;
             }
             
             Debugging.println("es", "Check %s (mod: %s)", user.getChannel(), user.hasChannelModeratorRights());
             
+            EventSubManager es = getEventSub(account);
             // Mainly for listen/unlisten message held
-            BatchAction.queue(eventSub, 100, false, true, () -> {
-                checkEventSubListenInternal(user);
+            BatchAction.queue(es, 100, false, true, () -> {
+                checkEventSubListenInternal(user, es, account);
             });
         }
         
-        private void checkEventSubListenInternal(User user) {
-            eventSub.setLocalUsername(c.getUsername());
+        private void checkEventSubListenInternal(User user, EventSubManager eventSub, String account) {
+            if (account == null) {
+                eventSub.setLocalUsername(c.getUsername());
+            }
             eventSub.listenRaid(user.getStream());
             if (AccessChecker.isBroadcaster(user, TokenInfo.Scope.MANAGE_POLLS)) {
                 eventSub.listenPoll(user.getStream());
@@ -3617,7 +3693,10 @@ public class TwitchClient {
             }
             
             if (!user.hasChannelModeratorRights()) {
-                if (AccessChecker.hasScope(TokenInfo.Scope.USER_READ_CHAT)) {
+                AccountManager.Account accountData = accounts.getAccount(account);
+                if (accountData != null
+                        ? accountData.hasScope(TokenInfo.Scope.USER_READ_CHAT.scope)
+                        : AccessChecker.hasScope(TokenInfo.Scope.USER_READ_CHAT)) {
                     eventSub.listenMessageHeld(user.getStream());
                 }
             }

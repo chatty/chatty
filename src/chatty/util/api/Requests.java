@@ -991,13 +991,21 @@ public class Requests {
     }
     
     public void addEventSub(String body, Consumer<EventSubAddResult> listener) {
-        newApi.add("https://api.twitch.tv/helix/eventsub/subscriptions", "POST", body, api.defaultToken, r -> {
+        addEventSub(api.defaultToken, body, listener);
+    }
+    
+    public void addEventSub(String token, String body, Consumer<EventSubAddResult> listener) {
+        newApi.add("https://api.twitch.tv/helix/eventsub/subscriptions", "POST", body, token, r -> {
             listener.accept(EventSubAddResult.decode(r));
         });
     }
     
     public void removeEventSub(String id, Consumer<Integer> listener) {
-        newApi.add("https://api.twitch.tv/helix/eventsub/subscriptions?id="+id, "DELETE", api.defaultToken, r -> {
+        removeEventSub(api.defaultToken, id, listener);
+    }
+    
+    public void removeEventSub(String token, String id, Consumer<Integer> listener) {
+        newApi.add("https://api.twitch.tv/helix/eventsub/subscriptions?id="+id, "DELETE", token, r -> {
             listener.accept(r.responseCode);
         });
     }
