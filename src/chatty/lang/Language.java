@@ -2,6 +2,7 @@
 package chatty.lang;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.text.MessageFormat;
 import java.util.List;
@@ -212,6 +213,29 @@ public class Language {
             return FORMAT_PROPERTIES;
         }
         
+        /**
+         * If no bundle exists for the requested locale, use the base bundle
+         * (English) instead of the system default locale. Strings missing
+         * from a translation always fall back to the base bundle as well.
+         */
+        @Override
+        public Locale getFallbackLocale(String baseName, Locale locale) {
+            return null;
+        }
+        
+        /**
+         * Newer Java versions use "id" for Indonesian, but the Strings file
+         * uses the legacy "in" code.
+         */
+        @Override
+        public String toBundleName(String baseName, Locale locale) {
+            String result = super.toBundleName(baseName, locale);
+            if ("id".equals(locale.getLanguage())) {
+                result = result.replaceFirst("_id(?=_|$)", "_in");
+            }
+            return result;
+        }
+        
         @Override
         public ResourceBundle newBundle(String baseName,
                                 Locale locale,
@@ -226,8 +250,11 @@ public class Language {
             String bundleName = toBundleName(baseName, locale);
             String resourceName = toResourceName(bundleName, "properties");
             ResourceBundle bundle = null;
-            try (InputStreamReader stream = new InputStreamReader(
-                    loader.getResourceAsStream(resourceName), "UTF-8")) {
+            InputStream input = loader.getResourceAsStream(resourceName);
+            if (input == null) {
+                return null;
+            }
+            try (InputStreamReader stream = new InputStreamReader(input, "UTF-8")) {
                 // Load properties files as UTF-8
                 bundle = new PropertyResourceBundle(stream);
             }
