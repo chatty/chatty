@@ -84,6 +84,8 @@ import chatty.util.api.UserInfo;
 import chatty.util.api.eventsub.EventSubListener;
 import chatty.util.api.eventsub.EventSubManager;
 import chatty.util.api.eventsub.payloads.ChannelPointsRedemptionPayload;
+import chatty.util.api.hermes.HermesManager;
+import chatty.util.api.hermes.HermesRedemption;
 import chatty.util.api.eventsub.payloads.ModActionPayload;
 import chatty.util.api.eventsub.payloads.PollPayload;
 import chatty.util.api.eventsub.payloads.RaidPayload;
@@ -167,6 +169,11 @@ public class TwitchClient {
     public final TwitchApi api;
     
     public final EventSubManager eventSub;
+    
+    /**
+     * Channel Points redemptions of other channels (unofficial).
+     */
+    private final HermesManager hermes;
 
     /**
      * EventSub for additional accounts (subscriptions are per account), by
@@ -334,6 +341,7 @@ public class TwitchClient {
         
         eventSub = new EventSubManager("wss://eventsub.wss.twitch.tv/ws", new EventSubResults(), api);
 //        eventSub = new EventSubManager("ws://localhost:8080/eventsub", new EventSubResults(), api);
+        hermes = new HermesManager(api, new HermesResults(), this::isChatRegistered);
         
         frankerFaceZ = new FrankerFaceZ(new EmoticonsListener(), settings, api);
         sevenTV = new SevenTV(new EmoteListener(), api);
@@ -400,6 +408,16 @@ public class TwitchClient {
         streamStatusWriter.setSetting(settings.getString("statusWriter"));
         streamStatusWriter.setEnabled(settings.getBoolean("enableStatusWriter"));
         settings.addSettingChangeListener(streamStatusWriter);
+        
+        hermes.setEnabled(settings.getBoolean("hermesPoints"));
+        settings.addSettingChangeListener((setting, type, value) -> {
+            if (setting.equals("hermesPoints")) {
+                if ((Boolean) value) {
+                    EventLog.removeSystemEvent("hermesFailed");
+                }
+                hermes.setEnabled((Boolean) value);
+            }
+        });
         
         LaF.setLookAndFeel(LaFSettings.fromSettings(settings));
         GuiUtil.addMacKeyboardActions();
@@ -748,6 +766,7 @@ public class TwitchClient {
         if (!c.onOwnerChannel(room.getOwnerChannel())) {
             frankerFaceZ.left(room.getOwnerChannel());
             unlistenEventSub(room.getStream());
+            hermes.part(room.getStream());
         }
     }
 
@@ -2989,6 +3008,58 @@ public class TwitchClient {
     }
     
     /**
+     * Whether the main chat connection is registered (used to tell whether a
+     * failed connection is likely due to a general connection issue).
+     * 
+     * @return 
+     */
+    private boolean isChatRegistered() {
+        return c != null && c.isRegistered();
+    }
+    
+    /**
+     * Channel Points redemptions of other channels, received through Hermes.
+     */
+    private class HermesResults implements HermesManager.Listener {
+
+        @Override
+        public void redemption(String stream, HermesRedemption r) {
+            String channel = Helper.toChannel(stream);
+            if (!c.isChannelOpen(channel)) {
+                return;
+            }
+            User localUser = c.getLocalUser(channel);
+            if (localUser != null && AccessChecker.isBroadcaster(localUser, TokenInfo.Scope.READ_POINTS)) {
+                // Own channel, received through EventSub
+                return;
+            }
+            User user = c.getUser(channel, r.userLogin);
+            if (r.type == HermesRedemption.Type.STATUS_UPDATE) {
+                g.printPointsNotice(user, null, null, MsgTags.EMPTY, r.redemptionId, true, r.status);
+                return;
+            }
+            String text = String.format("%s redeemed %s (%,d)", r.userLogin, r.rewardTitle, r.cost);
+            MsgTags tags;
+            if (r.type == HermesRedemption.Type.REDEEMED) {
+                // Reward id for merging with the chat message (if there is one)
+                tags = MsgTags.create("chatty-source", "hermes", "custom-reward-id", r.rewardId);
+            }
+            else {
+                tags = MsgTags.create("chatty-source", "hermes");
+            }
+            g.printPointsNotice(user, text, r.userInput, tags, r.redemptionId, false, null);
+        }
+
+        @Override
+        public void failed(String reason) {
+            settings.setBoolean("hermesPoints", false);
+            g.printSystem(Language.getString("chat.hermesFailed"));
+            EventLog.addSystemEvent("hermesFailed", reason);
+        }
+        
+    }
+    
+    /**
      * Redirects request results from the API.
      */
     private class TwitchApiResults implements TwitchApiResultListener {
@@ -3584,6 +3655,7 @@ public class TwitchClient {
         for (EventSubManager es : getAllEventSubs()) {
             es.disconnect();
         }
+        hermes.disconnect();
         g.cleanUp();
         chatLog.close();
         System.exit(0);
@@ -3731,6 +3803,7 @@ public class TwitchClient {
                 requestChannelHistory(stream);
                 api.removeShieldModeCache(user.getRoom());
                 checkEventSubListen(user);
+                hermes.join(stream);
                 updateStreamInfoChannelOpen(user.getChannel());
             }
         }

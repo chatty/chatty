@@ -1068,8 +1068,8 @@ public class Helper {
         }
         if (found != null) {
             pointsMerge.remove(found);
-            UserNotice fromEventSub = found.tags.isFromEventSub() ? found : newNotice;
-            UserNotice fromIrc = found.tags.isFromEventSub() ? newNotice : found;
+            UserNotice fromEventSub = found.tags.isFromPointsApi() ? found : newNotice;
+            UserNotice fromIrc = found.tags.isFromPointsApi() ? newNotice : found;
             // Use irc msg, since that would also have the emote tags
             UserNotice result = new UserNotice(
                     fromEventSub.type,

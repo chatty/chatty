@@ -57,6 +57,16 @@ public class MsgTags extends IrcMsgTags {
         return isValue("chatty-source", "eventsub");
     }
 
+    /**
+     * Whether this is a Channel Points redemption received through EventSub or
+     * Hermes (as opposed to a chat message).
+     *
+     * @return
+     */
+    public boolean isFromPointsApi() {
+        return isFromEventSub() || isValue("chatty-source", "hermes");
+    }
+
     public boolean isHistoricMsg() {
         return hasValue("historic-timestamp");
     }

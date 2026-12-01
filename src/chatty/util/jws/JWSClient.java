@@ -176,7 +176,7 @@ public class JWSClient implements MessageHandler {
                                 handler.handleConnect(this);
                                 break;
                             case CLOSE:
-                                handler.handleDisconnect(r.code);
+                                handler.handleDisconnect(r.code, r.message);
                                 break;
                         }
                     }

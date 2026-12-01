@@ -127,6 +127,10 @@ public class MessageSettings extends SettingsPanel {
         otherSettingsPanel.add(d.addSimpleBooleanSetting(
                 "printStreamStatus"),
                 d.makeGbc(0, 3, 4, 1, GridBagConstraints.WEST));
+        
+        otherSettingsPanel.add(d.addSimpleBooleanSetting(
+                "hermesPoints"),
+                d.makeGbc(0, 4, 4, 1, GridBagConstraints.WEST));
     }
     
     public static JPanel createTimestampPanel(SettingsDialog d, String setting) {

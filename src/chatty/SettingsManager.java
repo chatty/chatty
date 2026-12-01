@@ -838,6 +838,8 @@ public class SettingsManager {
         settings.addString("statusWriter", "");
         
         settings.addMap("rewards", new HashMap(), Setting.STRING);
+        // Channel Points redemptions of other channels through Hermes (unofficial)
+        settings.addBoolean("hermesPoints", false);
         
         settings.addBoolean("pronouns", false);
         settings.addBoolean("pronounsChat", false);
