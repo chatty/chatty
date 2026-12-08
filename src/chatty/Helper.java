@@ -541,6 +541,26 @@ public class Helper {
         return EMOJI_VARIATION_SELECTOR.matcher(input).replaceAll("");
     }
     
+    private static final Pattern DUPLICATE_BYPASS_CHARACTER = Pattern.compile("\\x{E0000}");
+    
+    /**
+     * Remove U+E0000 from the input. Some other chat clients/extensions add this
+     * character to messages to get around the Twitch duplicate message check.
+     * It's supposed to be invisible, but Java displays it as a missing glyph.
+     * 
+     * Other characters from the same block (tags) are used in some flag Emoji,
+     * so they are not removed.
+     * 
+     * @param input
+     * @return 
+     */
+    public static String removeDuplicateBypassCharacter(String input) {
+        if (input == null) {
+            return null;
+        }
+        return DUPLICATE_BYPASS_CHARACTER.matcher(input).replaceAll("");
+    }
+    
     private static final Pattern UNDERSCORE = Pattern.compile("_");
     
     public static String replaceUnderscoreWithSpace(String input) {

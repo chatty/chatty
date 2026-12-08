@@ -206,6 +206,21 @@ public class HelperTest {
     }
     
     @Test
+    public void removeDuplicateBypassCharacterTest() {
+        String bypass = new String(Character.toChars(0xE0000));
+        // England flag (contains other characters from the same block)
+        String flag = "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F";
+        assertEquals(null, Helper.removeDuplicateBypassCharacter(null));
+        assertEquals("", Helper.removeDuplicateBypassCharacter(""));
+        assertEquals("", Helper.removeDuplicateBypassCharacter(bypass));
+        assertEquals("abc ", Helper.removeDuplicateBypassCharacter("abc "+bypass));
+        assertEquals("abc", Helper.removeDuplicateBypassCharacter(bypass+"a"+bypass+bypass+"bc"));
+        assertEquals("abc", Helper.removeDuplicateBypassCharacter("abc"));
+        assertEquals(flag, Helper.removeDuplicateBypassCharacter(flag));
+        assertEquals(flag, Helper.removeDuplicateBypassCharacter(flag+bypass));
+    }
+    
+    @Test
     public void getChainedCommandsTest() {
         chainedTest("", new String[]{});
         chainedTest(null, new String[]{});
