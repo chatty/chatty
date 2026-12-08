@@ -2880,6 +2880,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         String result = Helper.htmlspecialchars_decode(text);
         result = StringUtil.removeDuplicateWhitespace(result);
         result = Helper.removeEmojiVariationSelector(result);
+        result = Helper.removeDuplicateBypassCharacter(result);
         int filterMode = styles.getInt(Setting.FILTER_COMBINING_CHARACTERS);
         if (filterMode > Helper.FILTER_COMBINING_CHARACTERS_OFF) {
             String prev = result;
