@@ -112,6 +112,7 @@ import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.RepaintManager;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.event.ChangeEvent;
@@ -235,6 +236,17 @@ public class MainGui extends JFrame implements Runnable {
      * Creates the gui, run in the EDT.
      */
     private void createGui() {
+        
+        /**
+         * By default Swing limits the size of the double buffer to the size of
+         * all screens combined. If no screen with a valid size is available
+         * (e.g. monitors turned off/disconnected) that limit can be 0, which
+         * causes every repaint to throw an IllegalArgumentException, so use a
+         * fixed limit instead. The buffers are still only as large as the area
+         * that is being painted.
+         */
+        RepaintManager.currentManager(this).setDoubleBufferMaximumSize(
+                new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setWindowIcons();
