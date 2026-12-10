@@ -23,5 +23,13 @@ public interface DockListener {
     public void contentAdded(DockContent content);
     public void contentRemoved(DockContent content);
     public void popoutClosing(DockPopout popout);
-    
+
+    /**
+     * A popout window (only for popouts that are a Frame) has been minimized.
+     *
+     * @param popout The popout
+     */
+    public default void popoutMinimized(DockPopout popout) {
+    }
+
 }

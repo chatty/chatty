@@ -473,6 +473,8 @@ public class SettingsManager {
         settings.addBoolean("closeToTray", false);
         settings.addBoolean("minimizeToTray", false);
         settings.addBoolean("hidePopoutsIfTray", true);
+        settings.addBoolean("trayPopoutIndividual", true);
+        settings.addBoolean("trayPopoutColors", true);
         settings.addBoolean("trayIconAlways", false);
         settings.addBoolean("singleClickTrayOpen", true);
         

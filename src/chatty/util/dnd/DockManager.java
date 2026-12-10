@@ -670,6 +670,13 @@ public class DockManager {
                     listener.popoutClosing(popout2);
                 }
             });
+            popout.getWindow().addWindowStateListener(e -> {
+                boolean wasMinimized = (e.getOldState() & ICONIFIED) == ICONIFIED;
+                boolean isMinimized = (e.getNewState() & ICONIFIED) == ICONIFIED;
+                if (isMinimized && !wasMinimized && popouts.contains(popout2)) {
+                    listener.popoutMinimized(popout2);
+                }
+            });
         }
         /**
          * Set currently unique id.
@@ -853,18 +860,31 @@ public class DockManager {
         }
     }
     
-    public void hideWindows() {
+    /**
+     * Hide all currently visible popouts that are a Frame.
+     *
+     * @return The popouts that were hidden
+     */
+    public List<DockPopout> hideWindows() {
+        List<DockPopout> result = new ArrayList<>();
         for (DockPopout p : popouts) {
-            if (p.getWindow() instanceof Frame) {
+            if (p.getWindow() instanceof Frame && p.getWindow().isVisible()) {
                 Frame frame = (Frame) p.getWindow();
                 frame.setVisible(false);
+                result.add(p);
             }
         }
+        return result;
     }
     
-    public void showHiddenWindows() {
-        for (DockPopout p : popouts) {
-            if (p.getWindow() instanceof Frame && !p.getWindow().isVisible()) {
+    /**
+     * Show the given popouts again, if they are still open and hidden.
+     *
+     * @param toShow The popouts to show
+     */
+    public void showWindows(Collection<DockPopout> toShow) {
+        for (DockPopout p : toShow) {
+            if (popouts.contains(p) && p.getWindow() instanceof Frame && !p.getWindow().isVisible()) {
                 Frame frame = (Frame) p.getWindow();
                 frame.setVisible(true);
                 frame.setExtendedState(frame.getExtendedState() & ~ICONIFIED);

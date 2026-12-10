@@ -9,8 +9,11 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntFunction;
 import java.util.logging.Logger;
-import javax.swing.ImageIcon;
 
 /**
  * Allows adding/removing of a tray icon with a popup menu. It is added
@@ -27,31 +30,94 @@ public class TrayIconManager {
     private final TrayIcon trayIcon;
     private final PopupMenu popup;
     
+    private final int iconSize;
+    private final List<ActionListener> actionListeners = new ArrayList<>();
+    private final List<MouseListener> mouseListeners = new ArrayList<>();
+
     private boolean iconAdded;
-    
+
+    /**
+     * Creates the tray icon for the main window, with "Show" and "Exit" in the
+     * context menu.
+     */
     public TrayIconManager() {
+        this(IconManager::getTrayIcon, "Chatty",
+                new String[]{"show", Language.getString("trayCm.show")},
+                new String[]{"closeToTray", Language.getString("trayCm.closeToTray")},
+                new String[]{"exit", Language.getString("trayCm.exit")});
+    }
+
+    /**
+     * Creates a tray icon (not added to the tray yet).
+     *
+     * @param imageSource Provides the image for the size of the tray icon
+     * @param tooltip The initial tooltip
+     * @param menuItems The context menu items, each consisting of the action
+     * command and the label
+     */
+    public TrayIconManager(IntFunction<Image> imageSource, String tooltip, String[]... menuItems) {
         if (SystemTray.isSupported()) {
             tray = SystemTray.getSystemTray();
-            
+
             popup = new PopupMenu();
-            MenuItem showItem = new MenuItem(Language.getString("trayCm.show"));
-            showItem.setActionCommand("show");
-            popup.add(showItem);
-            MenuItem exitItem = new MenuItem(Language.getString("trayCm.exit"));
-            exitItem.setActionCommand("exit");
-            popup.add(exitItem);
+            for (String[] item : menuItems) {
+                MenuItem menuItem = new MenuItem(item[1]);
+                menuItem.setActionCommand(item[0]);
+                popup.add(menuItem);
+            }
 
             Dimension iconDimension = tray.getTrayIconSize();
-            int size = Math.min(iconDimension.width, iconDimension.height);
+            iconSize = Math.min(iconDimension.width, iconDimension.height);
             LOGGER.info("Creating TrayIcon ("+iconDimension.width+"x"+iconDimension.height+")");
-            Image image = IconManager.getTrayIcon(size);
-            trayIcon = new TrayIcon(image, "Chatty");
+            Image image = imageSource.apply(iconSize);
+            trayIcon = new TrayIcon(image, tooltip);
             trayIcon.setImageAutoSize(true);
             trayIcon.setPopupMenu(popup);
         } else {
             tray = null;
             trayIcon = null;
             popup = null;
+            iconSize = 16;
+        }
+    }
+
+    /**
+     * The size of the tray icon (width and height) as reported by the system.
+     *
+     * @return The size, or 16 if the tray isn't supported
+     */
+    public int getIconSize() {
+        return iconSize;
+    }
+
+    /**
+     * Change the image of the tray icon. Does nothing if the tray is not
+     * available.
+     *
+     * @param image The new image
+     */
+    public void setImage(Image image) {
+        if (trayIcon != null) {
+            trayIcon.setImage(image);
+        }
+    }
+
+    /**
+     * Removes the icon from the tray and removes all listeners added through
+     * this class. The icon should not be used anymore afterwards.
+     */
+    public void dispose() {
+        if (trayIcon != null) {
+            removeIcon();
+            for (ActionListener listener : actionListeners) {
+                trayIcon.removeActionListener(listener);
+                popup.removeActionListener(listener);
+            }
+            for (MouseListener listener : mouseListeners) {
+                trayIcon.removeMouseListener(listener);
+            }
+            actionListeners.clear();
+            mouseListeners.clear();
         }
     }
     
@@ -89,12 +155,13 @@ public class TrayIconManager {
     public void addActionListener(ActionListener listener) {
         if (trayIcon != null) {
             trayIcon.addActionListener(listener);
+            actionListeners.add(listener);
             /**
              * Show with single-click. Just keeping the ActionListener in case
              * the MouseListener doesn't work or the ActionListener is triggered
              * via different ways as well.
              */
-            trayIcon.addMouseListener(new MouseAdapter() {
+            MouseListener mouseListener = new MouseAdapter() {
                 
                 @Override
                 public void mouseClicked(MouseEvent e) {
@@ -113,8 +180,10 @@ public class TrayIconManager {
                         }
                     }
                 }
-                
-            });
+
+            };
+            trayIcon.addMouseListener(mouseListener);
+            mouseListeners.add(mouseListener);
             popup.addActionListener(listener);
         }
     }

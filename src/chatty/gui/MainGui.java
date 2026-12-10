@@ -184,6 +184,12 @@ public class MainGui extends JFrame implements Runnable {
     private final MsgColorManager msgColorManager;
     private StyleManager styleManager;
     private TrayIconManager trayIcon;
+    private PopoutTrayManager popoutTrayManager;
+    /**
+     * Popout windows that were hidden due to sending the main window to tray,
+     * to be shown again when the main window is shown.
+     */
+    private final Set<DockPopout> popoutsHiddenWithMain = new HashSet<>();
     private final StateUpdater state = new StateUpdater();
     private WindowStateManager windowStateManager;
     protected DockedDialogManager dockedDialogs;
@@ -269,6 +275,8 @@ public class MainGui extends JFrame implements Runnable {
         if (client.settings.getBoolean("trayIconAlways")) {
             trayIcon.setIconVisible(true);
         }
+        popoutTrayManager = new PopoutTrayManager(client.settings,
+                popout -> channels.closePopoutByUser(popout));
         notificationWindowManager = new NotificationWindowManager<>(this);
         notificationWindowManager.setNotificationActionListener(new MyNotificationActionListener());
         notificationManager = new NotificationManager(this, client.settings, client.addressbook, client.channelFavorites);
@@ -388,8 +396,24 @@ public class MainGui extends JFrame implements Runnable {
         windowStateManager.setWindowAttached(window, attached);
     }
     
-    protected void popoutCreated(Window popout) {
-        hotkeyManager.registerPopout(popout);
+    protected void popoutCreated(DockPopout popout) {
+        hotkeyManager.registerPopout(popout.getWindow());
+        popoutTrayManager.popoutAdded(popout);
+    }
+
+    /**
+     * A popout window was minimized by the user (or programmatically), so
+     * minimize it to its own tray icon if enabled.
+     *
+     * @param popout The popout
+     */
+    protected void popoutMinimized(DockPopout popout) {
+        popoutTrayManager.popoutMinimized(popout);
+    }
+
+    protected void popoutClosed(DockPopout popout) {
+        popoutTrayManager.popoutClosed(popout);
+        popoutsHiddenWithMain.remove(popout);
     }
     
     public void getSettingsDialog(Consumer<SettingsDialog> action) {
@@ -1129,7 +1153,10 @@ public class MainGui extends JFrame implements Runnable {
         // Set visible was required to show it again after being minimized to tray
         setVisible(true);
         setState(NORMAL);
-        channels.getDock().showHiddenWindows();
+        // Popout windows that were sent to tray together with the main window
+        channels.getDock().showWindows(popoutsHiddenWithMain);
+        popoutsHiddenWithMain.clear();
+        popoutTrayManager.restoreHiddenIcons();
         toFront();
         //cleanupAfterRestoredFromTray();
         //setExtendedState(JFrame.MAXIMIZED_BOTH);
@@ -1880,9 +1907,13 @@ public class MainGui extends JFrame implements Runnable {
                         makeVisible();
                     }
                     else {
-                        minimizeToTray();
+                        minimizeToTray(!client.settings.getBoolean("trayPopoutIndividual")
+                                && client.settings.getBoolean("hidePopoutsIfTray"));
                     }
                 }
+            }
+            else if (cmd.equals("closeToTray")) {
+                minimizeToTray(true);
             }
             else if (cmd.equals("exit")) {
                 exit();
@@ -4766,6 +4797,7 @@ public class MainGui extends JFrame implements Runnable {
                 else {
                     String title = makeTitle(active, state);
                     popout.setTitle(title);
+                    popoutTrayManager.setTitle(popout, title);
                 }
             }
             if (client.settings.getBoolean("tabsChanTitles")) {
@@ -5605,6 +5637,10 @@ public class MainGui extends JFrame implements Runnable {
                     emotesDialog.setEmoteImageType(Emoticon.makeImageType(bool));
                 } else if (setting.equals("matchingSubstitutesEnabled")) {
                     updateHighlight();
+                } else if (setting.equals("trayPopoutColors")) {
+                    popoutTrayManager.updateImages();
+                } else if (setting.equals("trayIconAlways") || setting.equals("trayPopoutIndividual")) {
+                    popoutTrayManager.updateShowIconSettings();
                 } else if (setting.equals("webp")) {
                     if (bool) {
                         WebPUtil.runIfWebPAvailable(() -> {});
@@ -5835,7 +5871,11 @@ public class MainGui extends JFrame implements Runnable {
                         liveStreamsHidden = true;
                     }
                     if (client.settings.getBoolean("minimizeToTray")) {
-                        minimizeToTray();
+                        // Don't hide popouts if individual minimizing to tray
+                        // is enabled
+                        boolean includePopouts = !client.settings.getBoolean("trayPopoutIndividual")
+                                && client.settings.getBoolean("hidePopoutsIfTray");
+                        minimizeToTray(includePopouts);
                     }
                 } else {
                     // Only cleanup from tray if not minimized, when minimized
@@ -5853,6 +5893,8 @@ public class MainGui extends JFrame implements Runnable {
         public void windowClosing(WindowEvent evt) {
             if (evt.getComponent() == MainGui.this) {
                 if (client.settings.getBoolean("closeToTray")) {
+                    // For closing to tray (as opposed to minimizing) still use
+                    // default behaviour
                     minimizeToTray();
                 } else {
                     exit();
@@ -5889,8 +5931,16 @@ public class MainGui extends JFrame implements Runnable {
             // if tray icon is actually added
             setVisible(false);
             if (includePopouts) {
-                channels.getDock().minimizeWindows();
-                channels.getDock().hideWindows();
+                /**
+                 * Hide popout windows together with the main window (no
+                 * separate tray icons), so they are shown again with it. Not
+                 * minimizing them, since that would send them to tray
+                 * individually (if enabled). Popouts that are already
+                 * individually in the tray stay there.
+                 */
+                List<DockPopout> nowHidden = channels.getDock().hideWindows();
+                popoutsHiddenWithMain.addAll(nowHidden);
+                popoutTrayManager.hideIcons();
             }
         }
         else {
@@ -5959,6 +6009,7 @@ public class MainGui extends JFrame implements Runnable {
     public void cleanUp() {
         if (SwingUtilities.isEventDispatchThread()) {
             hotkeyManager.cleanUp();
+            popoutTrayManager.dispose();
             setVisible(false);
             dispose();
         }

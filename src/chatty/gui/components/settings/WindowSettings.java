@@ -7,6 +7,7 @@ import java.awt.GridBagConstraints;
 import static java.awt.GridBagConstraints.WEST;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
@@ -54,14 +55,25 @@ public class WindowSettings extends SettingsPanel {
         minimizing.add(d.addSimpleBooleanSetting("trayIconAlways"),
                 d.makeGbc(2, 1, 1, 1, GridBagConstraints.WEST));
         
-        minimizing.add(d.addSimpleBooleanSetting("hidePopoutsIfTray"),
+        minimizing.add(d.addSimpleBooleanSetting("singleClickTrayOpen"),
                 d.makeGbcSub(0, 2, 3, 1, GridBagConstraints.WEST));
         
-        minimizing.add(d.addSimpleBooleanSetting("singleClickTrayOpen"),
+        // Popouts
+        minimizing.add(d.addSimpleBooleanSetting("hidePopoutsIfTray"),
                 d.makeGbcSub(0, 3, 3, 1, GridBagConstraints.WEST));
         
+        JCheckBox trayPopoutIndividual = d.addSimpleBooleanSetting("trayPopoutIndividual");
+        minimizing.add(trayPopoutIndividual,
+                d.makeGbcSub(0, 4, 3, 1, GridBagConstraints.WEST));
+
+        JCheckBox trayPopoutColors = d.addSimpleBooleanSetting("trayPopoutColors");
+        minimizing.add(trayPopoutColors,
+                d.makeGbcSub(2, 0, 5, 3, 1, GridBagConstraints.WEST));
+        SettingsUtil.addSubsettings(trayPopoutIndividual, trayPopoutColors);
+
+        // Live Streams window (special handling)
         minimizing.add(d.addSimpleBooleanSetting("hideStreamsOnMinimize"),
-                d.makeGbc(0, 4, 3, 1, GridBagConstraints.WEST));
+                d.makeGbc(0, 6, 3, 1, GridBagConstraints.WEST));
         
         //-------
         // Chat

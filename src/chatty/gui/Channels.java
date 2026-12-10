@@ -168,37 +168,12 @@ public class Channels {
             
             @Override
             public void popoutClosing(DockPopout popout) {
-                if (dock.getContents(popout).isEmpty()) {
-                    dock.closePopout(popout);
-                }
-                else if (KeyChecker.isPressed(KeyEvent.VK_SHIFT)) {
-                    dock.closePopout(popout);
-                }
-                else if (KeyChecker.isPressed(KeyEvent.VK_CONTROL)) {
-                    removeContents(dock.getContents(popout));
-                }
-                else {
-                    switch (gui.getSettings().getString("popoutClose")) {
-                        case "close":
-                            removeContents(dock.getContents(popout));
-                            break;
-                        case "move":
-                            dock.closePopout(popout);
-                            break;
-                        default:
-                            ClosingDialog d = new ClosingDialog(popout);
-                            if (d.getChoice().equals("close")) {
-                                removeContents(dock.getContents(popout));
-                            }
-                            else if (d.getChoice().equals("move")) {
-                                dock.closePopout(popout);
-                            }
-                            
-                            if (d.shouldSaveChoice()) {
-                                gui.getSettings().setString("popoutClose", d.getChoice());
-                            }
-                    }
-                }
+                closePopoutByUser(popout);
+            }
+
+            @Override
+            public void popoutMinimized(DockPopout popout) {
+                gui.popoutMinimized(popout);
             }
 
             @Override
@@ -1076,11 +1051,53 @@ public class Channels {
      */
     private void dockPopoutOpened(DockPopout popout) {
         // Register hotkeys if necessary
-        gui.popoutCreated(popout.getWindow());
+        gui.popoutCreated(popout);
         checkDefaultChannel();
     }
     
+    /**
+     * Close the given popout like when the user closed the window directly,
+     * which depending on settings and pressed keys may close the contents, move
+     * them back into the main window or ask the user what to do.
+     *
+     * @param popout The popout
+     */
+    public void closePopoutByUser(DockPopout popout) {
+        if (dock.getContents(popout).isEmpty()) {
+            dock.closePopout(popout);
+        }
+        else if (KeyChecker.isPressed(KeyEvent.VK_SHIFT)) {
+            dock.closePopout(popout);
+        }
+        else if (KeyChecker.isPressed(KeyEvent.VK_CONTROL)) {
+            removeContents(dock.getContents(popout));
+        }
+        else {
+            switch (gui.getSettings().getString("popoutClose")) {
+                case "close":
+                    removeContents(dock.getContents(popout));
+                    break;
+                case "move":
+                    dock.closePopout(popout);
+                    break;
+                default:
+                    ClosingDialog d = new ClosingDialog(popout);
+                    if (d.getChoice().equals("close")) {
+                        removeContents(dock.getContents(popout));
+                    }
+                    else if (d.getChoice().equals("move")) {
+                        dock.closePopout(popout);
+                    }
+
+                    if (d.shouldSaveChoice()) {
+                        gui.getSettings().setString("popoutClose", d.getChoice());
+                    }
+            }
+        }
+    }
+
     private void dockPopoutClosed(DockPopout popout, List<DockContent> contents) {
+        gui.popoutClosed(popout);
         if (savePopoutAttributes) {
             LocationAndSize attr = new LocationAndSize(popout.getWindow());
             dialogsAttributes.remove(attr);

@@ -800,12 +800,16 @@ public class SettingsDialog extends JDialog implements ActionListener {
     }
 
     protected static GridBagConstraints makeGbcSub(int x, int y, int w, int h, int anchor) {
+        return makeGbcSub(1, x, y, w, h, anchor);
+    }
+    
+    protected static GridBagConstraints makeGbcSub(int level, int x, int y, int w, int h, int anchor) {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = x;
         gbc.gridy = y;
         gbc.gridwidth = w;
         gbc.gridheight = h;
-        gbc.insets = new Insets(1,18,2,5);
+        gbc.insets = new Insets(1,18 * level,2,5);
         gbc.anchor = anchor;
         return gbc;
     }

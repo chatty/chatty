@@ -4,8 +4,11 @@ package chatty.util;
 import chatty.Chatty;
 import chatty.gui.MainGui;
 import chatty.util.IconManager.CustomIcon.Type;
+import java.awt.Color;
 import java.awt.Image;
 import java.awt.Toolkit;
+import java.awt.image.FilteredImageSource;
+import java.awt.image.RGBImageFilter;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -79,7 +82,8 @@ public class IconManager {
         public enum Type {
 
             ALL("all"), MAIN("main"), TRAY("tray"), NOTIFICATION("notif"),
-            LIVE("live"), HELP("help"), DEBUG("debug"), POPOUT("popout");
+            LIVE("live"), HELP("help"), DEBUG("debug"), POPOUT("popout"),
+            TRAY_POPOUT("traypopout");
             
             public final String id;
 
@@ -122,27 +126,81 @@ public class IconManager {
      * @return A fitting custom icon, or a default icon
      */
     public static Image getSingleIcon(Type type, int size) {
+        return getSingleIcon(size, "app_main", type, Type.ALL);
+    }
+
+    /**
+     * Get the icon for a popout window tray icon. Prefers custom icons of the
+     * types "traypopout", "popout" and then untyped custom icons (in that
+     * order), with the default popout icon as backup.
+     *
+     * @param size The size of the icon (width and height)
+     * @return The image, never null
+     */
+    public static Image getPopoutTrayIcon(int size) {
+        return getSingleIcon(size, "app_popout", Type.TRAY_POPOUT, Type.POPOUT, Type.ALL);
+    }
+
+    /**
+     * Get a single custom icon of the first given type that has a custom icon,
+     * or the default icon with the given name as backup.
+     *
+     * @param size The size (width and height)
+     * @param defaultName The base name of the default icon, without the size
+     * suffix and file extension (e.g. "app_main")
+     * @param types The custom icon types to try, in order
+     * @return The image, never null
+     */
+    private static Image getSingleIcon(int size, String defaultName, Type... types) {
         if (customIcons != null) {
-            // Prefer exact type
-            ImageIcon bestFit = getBestFit(customIcons, type, size, size);
-            if (bestFit == null) {
-                bestFit = getBestFit(customIcons, Type.ALL, size, size);
-            }
-            if (bestFit != null) {
-                if (bestFit.getIconWidth() != size || bestFit.getIconHeight() != size) {
-                    return bestFit.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+            for (Type type : types) {
+                ImageIcon bestFit = getBestFit(customIcons, type, size, size);
+                if (bestFit != null) {
+                    if (bestFit.getIconWidth() != size || bestFit.getIconHeight() != size) {
+                        return bestFit.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+                    }
+                    return bestFit.getImage();
                 }
-                return bestFit.getImage();
             }
         }
         // If no icon was returned yet (even if customIcons is there, type may
         // not match), then use defaults
         if (size <= 16) {
-            return createScaledDefaultImage("app_main_16.png", size);
+            return createScaledDefaultImage(defaultName+"_16.png", size);
         }
         else {
-            return createScaledDefaultImage("app_main_64.png", size);
+            return createScaledDefaultImage(defaultName+"_64.png", size);
         }
+    }
+
+    /**
+     * Create a copy of the given image with the hue of all pixels shifted by
+     * the given amount. Brightness, saturation and transparency stay the same.
+     *
+     * @param image The image
+     * @param hueShift The amount to shift the hue by, where 1.0 is a full
+     * rotation (so e.g. 1/6f is 60 degrees)
+     * @return The new image, or the given image if the shift is 0
+     */
+    public static Image shiftHue(Image image, float hueShift) {
+        if (hueShift == 0) {
+            return image;
+        }
+        RGBImageFilter filter = new RGBImageFilter() {
+
+            {
+                canFilterIndexColorModel = true;
+            }
+
+            @Override
+            public int filterRGB(int x, int y, int rgb) {
+                int alpha = rgb & 0xFF000000;
+                float[] hsb = Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
+                int shifted = Color.HSBtoRGB(hsb[0] + hueShift, hsb[1], hsb[2]);
+                return alpha | (shifted & 0x00FFFFFF);
+            }
+        };
+        return Toolkit.getDefaultToolkit().createImage(new FilteredImageSource(image.getSource(), filter));
     }
     
     /**
