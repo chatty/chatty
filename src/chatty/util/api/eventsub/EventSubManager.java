@@ -257,7 +257,15 @@ public class EventSubManager {
         removeTopic(new ChannelPointsRedemption(username));
         removeTopic(new ChannelPointsRedemptionUpdate(username));
     }
-    
+
+    public void listenBits(String username) {
+        addTopic(new BitsUse(username));
+    }
+
+    public void unlistenBits(String username) {
+        removeTopic(new BitsUse(username));
+    }
+
     /**
      * Adds the given topic to be requested. If the topic is already being
      * listened to, it will still be added, processed and tried to listen to
@@ -966,7 +974,36 @@ public class EventSubManager {
         public Topic copy() {
             return new ChannelPointsRedemptionUpdate(stream);
         }
-        
+
     }
-    
+
+    private class BitsUse extends StreamTopic {
+
+        BitsUse(String stream) {
+            super(stream);
+        }
+
+        @Override
+        public String make(String sessionId) {
+            String userId = getUserId(stream);
+            if (userId != null) {
+                Map<String, String> condition = new HashMap<>();
+                condition.put("broadcaster_user_id", userId);
+                return Helper.makeAddEventSubBody("channel.bits.use", condition, sessionId, "1");
+            }
+            return null;
+        }
+
+        @Override
+        public int getExpectedCost() {
+            return 0;
+        }
+
+        @Override
+        public Topic copy() {
+            return new BitsUse(stream);
+        }
+
+    }
+
 }

@@ -83,6 +83,7 @@ import chatty.util.api.TwitchApi.RequestResultCode;
 import chatty.util.api.UserInfo;
 import chatty.util.api.eventsub.EventSubListener;
 import chatty.util.api.eventsub.EventSubManager;
+import chatty.util.api.eventsub.payloads.BitsUsePayload;
 import chatty.util.api.eventsub.payloads.ChannelPointsRedemptionPayload;
 import chatty.util.api.eventsub.payloads.ModActionPayload;
 import chatty.util.api.eventsub.payloads.PollPayload;
@@ -735,6 +736,7 @@ public class TwitchClient {
             eventSub.unlistenSuspicousMessage(room.getStream());
             eventSub.unlistenWarnings(room.getStream());
             eventSub.unlistenMessageHeld(room.getStream());
+            eventSub.unlistenBits(room.getStream());
         }
     }
     
@@ -2789,7 +2791,35 @@ public class TwitchClient {
                     g.printPointsNotice(user, text, data.attachedMsg,
                                         MsgTags.create("chatty-source", "eventsub",
                                                        "custom-reward-id", data.rewardId),
-                                        data.redemptionId, data.isUpdate, data.status);
+                                        data.redemptionId, data.isUpdate, data.status, "Points");
+                }
+            }
+            if (message.data instanceof BitsUsePayload) {
+                BitsUsePayload data = (BitsUsePayload) message.data;
+                String channel = Helper.toChannel(data.stream);
+                if (c.isChannelOpen(channel)) {
+                    User user = c.getUser(channel, data.username);
+                    StringBuilder b = new StringBuilder();
+                    b.append(StringUtil.isNullOrEmpty(data.displayName) ? user.getDisplayNick() : data.displayName);
+                    b.append(" used ").append(data.getPowerUpName());
+                    if (!StringUtil.isNullOrEmpty(data.emoteName)) {
+                        b.append(" (").append(data.emoteName).append(")");
+                    }
+                    b.append(String.format(" (%,d bits)", data.bits));
+                    String attachedMsg = StringUtil.isNullOrEmpty(data.messageText) ? null : data.messageText;
+                    MsgTags tags = MsgTags.create("chatty-source", "eventsub");
+                    if (attachedMsg != null && data.emotesTag != null) {
+                        tags = MsgTags.addTag(tags, "emotes", data.emotesTag);
+                    }
+                    if (data.customRewardId != null) {
+                        tags = MsgTags.addTag(tags, "custom-reward-id", data.customRewardId);
+                    }
+                    /**
+                     * Custom Power-Up with attached message comes through IRC
+                     * the same as Points rewards, so try to merge through same
+                     * method, but different type string.
+                     */
+                    g.printPointsNotice(user, b.toString(), attachedMsg, tags, null, false, null, "PowerUp");
                 }
             }
         }
@@ -3510,6 +3540,9 @@ public class TwitchClient {
             if (AccessChecker.isBroadcaster(user, TokenInfo.Scope.READ_POINTS)) {
                 eventSub.listenPoints(user.getStream());
             }
+            if (AccessChecker.isBroadcaster(user, TokenInfo.Scope.READ_BITS)) {
+                eventSub.listenBits(user.getStream());
+            }
         }
         
         @Override
@@ -3583,7 +3616,7 @@ public class TwitchClient {
                 String info = String.format("%s redeemed a custom reward (%s)",
                                             user.getDisplayNick(),
                                             rewardInfo != null ? rewardInfo : "unknown");
-                g.printPointsNotice(user, info, text, tags, null, false, null);
+                g.printPointsNotice(user, info, text, tags, null, false, null, "Points");
             }
             else {
                 if (!historyManager.addQueueMessage(user, text, tags, action)) {

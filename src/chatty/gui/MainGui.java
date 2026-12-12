@@ -415,7 +415,7 @@ public class MainGui extends JFrame implements Runnable {
         popoutTrayManager.popoutClosed(popout);
         popoutsHiddenWithMain.remove(popout);
     }
-    
+
     public void getSettingsDialog(Consumer<SettingsDialog> action) {
         GuiUtil.edt(() -> {
             SettingsDialog.get(this, action);
@@ -3902,10 +3902,10 @@ public class MainGui extends JFrame implements Runnable {
     
     /**
      * Will attempt to merge Points notices with an attached message between IRC
-     * and PubSub. Data is shared between both sources accordingly when a merge
-     * occurs, which is when both sources have called this method for the same
-     * message. When no merge occurs after a second, a backup timer will output
-     * the message anyway.
+     * and EventSub. Data is shared between both sources accordingly when a
+     * merge occurs, which is when both sources have called this method for the
+     * same message (meaning same custom-reward-id in the tags). When no merge
+     * occurs after a second, a backup timer will output the message anyway.
      * 
      * Notices without an attached messages will be directly output.
      * 
@@ -3914,13 +3914,13 @@ public class MainGui extends JFrame implements Runnable {
      * @param message
      * @param tags 
      */
-    public void printPointsNotice(final User user, final String text, final String message, final MsgTags tags, final String redemptionId, boolean isUpdate, String status) {
+    public void printPointsNotice(final User user, final String text, final String message, final MsgTags tags, final String redemptionId, boolean isUpdate, String status, String type) {
         SwingUtilities.invokeLater(() -> {
             if (isUpdate && redemptionId != null && status != null) {
                 channels.getChannel(user.getRoom()).printInfoMessage(InfoMessage.createAppend(redemptionId, String.format("(%s)", status)));
             }
             else {
-                UserNotice m = new UserNotice("Points", user, text, message, tags);
+                UserNotice m = new UserNotice(type, user, text, message, tags);
                 if (redemptionId != null) {
                     // For appending status in an update
                     m.objectId = redemptionId;

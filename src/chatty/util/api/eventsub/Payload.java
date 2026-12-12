@@ -1,6 +1,7 @@
 
 package chatty.util.api.eventsub;
 
+import chatty.util.api.eventsub.payloads.BitsUsePayload;
 import chatty.util.api.eventsub.payloads.ChannelPointsRedemptionPayload;
 import chatty.util.api.eventsub.payloads.ModActionPayload;
 import chatty.util.api.eventsub.payloads.PollPayload;
@@ -70,6 +71,8 @@ public class Payload {
                     return ChannelPointsRedemptionPayload.decode(payload, false);
                 case "channel.channel_points_custom_reward_redemption.update":
                     return ChannelPointsRedemptionPayload.decode(payload, true);
+                case "channel.bits.use":
+                    return BitsUsePayload.decode(payload);
             }
         }
         

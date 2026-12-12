@@ -57,7 +57,8 @@ public class TokenInfo {
                 Scope.SUBSCRIBERS,
                 Scope.MANAGE_RAIDS,
                 Scope.MANAGE_POLLS,
-                Scope.READ_POINTS
+                Scope.READ_POINTS,
+                Scope.READ_BITS
         );
         
         public List<Scope> scopes;
@@ -102,6 +103,7 @@ public class TokenInfo {
         BLOCKED_READ("moderator:read:blocked_terms", "blockedRead"),
         BLOCKED_MANAGE("moderator:manage:blocked_terms", "blockedManage"),
         READ_POINTS("channel:read:redemptions", "points"),
+        READ_BITS("bits:read", "readBits"),
         ANNOUNCEMENTS("moderator:manage:announcements", "announcements"),
         MANAGE_BANS("moderator:manage:banned_users", "manageBans"),
         MANAGE_CHAT("moderator:manage:chat_settings", "manageChat"),
