@@ -1014,13 +1014,16 @@ public class Helper {
         return parameters;
     }
     
-    private static final Map<UserNotice, javax.swing.Timer> pointsMerge = new HashMap<>();
+    /**
+     * Notices waiting to be merged, oldest first.
+     */
+    static final Map<UserNotice, javax.swing.Timer> pointsMerge = new LinkedHashMap<>();
     
     /**
      * Must be run in EDT.
      * 
-     * If a UserNotice with the same Reward ID (in tags) has already been added
-     * for merge it will perform the merge and output the message, otherwise it
+     * If a UserNotice with the same Reward ID (in tags) and user, but from the
+     * other source, has already been added for merge it will perform the merge and output the message, otherwise it
      * will store the given one for merging and start a backup timer to output
      * it if no merge will occur in the given time.
      *
@@ -1048,22 +1051,29 @@ public class Helper {
     }
     
     /**
-     * Finds the Points UserNotice that has already been received from PubSub or
-     * IRC and merges it accordingly. Stops the timer that would have output the
-     * found UserNotice.
+     * Finds the Points UserNotice that has already been received from EventSub
+     * or IRC and merges it accordingly. Stops the timer that would have output
+     * the found UserNotice.
+     * 
+     * Only notices by the same user and from different sources are merged,
+     * since otherwise they are separate redemptions of the same reward.
      * 
      * @param newNotice
      * @return The merged UserNotice, or null if none could be found
      */
-    private static UserNotice findPointsMerge(UserNotice newNotice) {
+    static UserNotice findPointsMerge(UserNotice newNotice) {
         UserNotice found = null;
         for (Map.Entry<UserNotice, javax.swing.Timer> entry : pointsMerge.entrySet()) {
             UserNotice stored = entry.getKey();
             // Attached messages seem to be trimmed depending on source
             if (stored.tags.getCustomRewardId() != null
-                    && stored.tags.getCustomRewardId().equals(newNotice.tags.getCustomRewardId())) {
+                    && stored.tags.getCustomRewardId().equals(newNotice.tags.getCustomRewardId())
+                    && stored.tags.isFromEventSub() != newNotice.tags.isFromEventSub()
+                    && stored.user.sameUser(newNotice.user)) {
                 found = stored;
                 entry.getValue().stop();
+                // Others may be separate redemptions, so leave them alone
+                break;
             }
         }
         if (found != null) {
