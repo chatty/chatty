@@ -33,6 +33,12 @@ public class Connections {
     private static final int MAX_CONNECTIONS = 3;
     private static final int MAX_RETRY_TOPIC_COUNT = 5;
     
+    /**
+     * Only report a limit error if it occured this many times in a row for a
+     * topic, since it may resolve itself after a reconnect.
+     */
+    private static final int REPORT_LIMIT_ERROR_COUNT = 3;
+    
     private final Map<Integer, Connection> connections;
     private final URI server;
     private final ConnectionsMessageHandler handler;
@@ -204,14 +210,23 @@ public class Connections {
     
     /**
      * Time between retries increases for each topic as error count increases.
-     * This it not cleared, so with a bad connection this might never work, but
-     * one-off errors should be fine. Needs better handling of different types
-     * of errors.
+     * This is cleared when the topic is successfully registered.
+     * 
+     * Topics that failed due to a limit are retried as well, since the limit
+     * may only be reached temporarily. For example after losing connection the
+     * subscriptions of the previous session can still be counted for a while,
+     * which can exceed the limit of subscriptions with the same type and
+     * condition if several Chatty instances are running.
      */
     private synchronized void checkRetry() {
-        if (!errorTopics.isEmpty()) {
+        checkRetry(errorTopics);
+        checkRetry(errorLimitReachedTopics);
+    }
+    
+    private synchronized void checkRetry(Set<Topic> topics) {
+        if (!topics.isEmpty()) {
             Set<Topic> retry = new HashSet<>();
-            for (Topic topic : errorTopics) {
+            for (Topic topic : topics) {
                 if (topic.shouldRequest()) {
                     retry.add(topic);
                 }
@@ -219,7 +234,7 @@ public class Connections {
                     break;
                 }
             }
-            errorTopics.removeAll(retry);
+            topics.removeAll(retry);
             if (!retry.isEmpty()) {
                 LOGGER.info("[EventSub] Retrying: " + retry);
                 for (Topic topic : retry) {
@@ -453,7 +468,7 @@ public class Connections {
         if (!hasReplacement(c)) {
             for (Topic topic : c.getTopics()) {
                 if (topic.getCost() > 0) {
-                    totalCost = -topic.getCost();
+                    totalCost -= topic.getCost();
                 }
                 topic.setCost(0);
                 topic.setId(null);
@@ -484,6 +499,7 @@ public class Connections {
                         maxTotalCost = r.maxTotalCost;
                         topic.setCost(r.cost);
                         topic.setId(r.id);
+                        topic.resetErrors();
                     }
                     requestPending.remove(topic);
                 }
@@ -495,8 +511,20 @@ public class Connections {
                     // If registering failed, but it has to be removed anyway,
                     // don't add to error sets
                     if (!toRemove.contains(topic)) {
-                        reportError = true;
                         if (r.responseCode == 429) {
+                            /**
+                             * After reconnect previous connection may still
+                             * exist, so retry topic after a while. From the
+                             * error code alone it's unclear if a topic failed
+                             * because it actually execeeded cost/limits (in
+                             * which case it would make sense to wait for an
+                             * unregister to happen) or limits that will resolve
+                             * when the hung connection is cleaned up by Twitch
+                             * (in which case just retrying after some time
+                             * would make sense).
+                             */
+                            topic.increaseLimitErrorCount();
+                            reportError = topic.getLimitErrorCount() >= REPORT_LIMIT_ERROR_COUNT;
                             errorLimitReachedTopics.add(topic);
                             // Error 429 is not just due to cost
 //                            if (maxTotalCost > 0) {
@@ -504,6 +532,7 @@ public class Connections {
 //                            }
                         }
                         else {
+                            reportError = true;
                             topic.increaseErrorCount();
                             errorTopics.add(topic);
                         }
