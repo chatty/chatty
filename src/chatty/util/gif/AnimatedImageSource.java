@@ -6,8 +6,8 @@ import java.awt.Dimension;
 import java.awt.image.ColorModel;
 import java.awt.image.ImageConsumer;
 import java.awt.image.ImageProducer;
-import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.logging.Logger;
 
 /**
@@ -21,7 +21,13 @@ public class AnimatedImageSource implements ImageProducer {
     
     private static final int INACTIVITY_SECONDS = 5;
     
-    private final Set<ImageConsumer> consumers = new HashSet<>();
+    /**
+     * Consumers may remove themselves while being sent a frame. This happens in
+     * the same thread, so synchronization doesn't prevent modification during
+     * iteration. This Set is only copied when consumers are added or removed.
+     * Not sure if this issue actually happens in practice, but just to be sure.
+     */
+    private final Set<ImageConsumer> consumers = new CopyOnWriteArraySet<>();
 
     private final AnimatedImage image;
     private final int width;
