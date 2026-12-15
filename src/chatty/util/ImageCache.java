@@ -54,6 +54,14 @@ public class ImageCache {
      */
     private static final String GLOBAL_PREFIX = "imgcache-";
     
+    private static final int CONNECT_TIMEOUT = 30*1000;
+    
+    /**
+     * How long no data can be received before the request fails (not the time
+     * for the whole download).
+     */
+    private static final int READ_TIMEOUT = 60*1000;
+    
     /**
      * Used as expire time for {@link #deleteExpiredFiles()} and
      * {@link #deleteExpiredFiles(Path)}.
@@ -442,10 +450,25 @@ public class ImageCache {
         try {
             URLConnection c = url.openConnection();
             setRequestImageTypes(c);
+            setTimeouts(c);
             try (InputStream is = c.getInputStream()) {
-                long written = Files.copy(is, file, StandardCopyOption.REPLACE_EXISTING);
-                if (written > 0) {
-                    return true;
+                // Starts with the regular filename so cache clearing finds it
+                Path tempFile = Files.createTempFile(file.getParent(), file.getFileName().toString(), "-temp");
+                try {
+                    long written = Files.copy(is, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                    // May not throw an error if the connection is closed early
+                    long expected = c.getContentLengthLong();
+                    if (expected != -1 && written != expected) {
+                        throw new IOException(String.format(Locale.ROOT,
+                                "Incomplete (%d/%d bytes)", written, expected));
+                    }
+                    if (written > 0) {
+                        MiscUtil.moveFile(tempFile, file);
+                        return true;
+                    }
+                }
+                finally {
+                    Files.deleteIfExists(tempFile);
                 }
             }
         } catch (IOException ex) {
@@ -461,6 +484,17 @@ public class ImageCache {
      */
     public static void setRequestImageTypes(URLConnection c) {
         c.addRequestProperty("Accept", "image/webp,image/png,image/gif");
+    }
+    
+    /**
+     * Prevent a server that doesn't respond from blocking the loading thread
+     * indefinitely.
+     * 
+     * @param c The connection used to load the image
+     */
+    public static void setTimeouts(URLConnection c) {
+        c.setConnectTimeout(CONNECT_TIMEOUT);
+        c.setReadTimeout(READ_TIMEOUT);
     }
     
     private static ImageResult getImageFromFile(Path file, ImageRequest request) {

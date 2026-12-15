@@ -45,6 +45,7 @@ public class GifUtil {
         ImageResult result = null;
         URLConnection c = request.getLoadFromURL().openConnection();
         ImageCache.setRequestImageTypes(c);
+        ImageCache.setTimeouts(c);
         try (InputStream input = c.getInputStream()) {
             // Use readAllBytes() because GifDecoder doesn't handle streams well
             byte[] imageData = readAllBytes(input);
