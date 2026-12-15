@@ -49,6 +49,10 @@ public class PopoutTrayManager {
     private final Set<DockPopout> inTray = new HashSet<>();
     private final Map<DockPopout, ComponentListener> shownListeners = new HashMap<>();
     private final List<TrayIconManager> hiddenIcons = new ArrayList<>();
+    /**
+     * All open popouts that can have a tray icon, even if none was created yet.
+     */
+    private final Set<DockPopout> popouts = new HashSet<>();
 
     /**
      *
@@ -65,6 +69,7 @@ public class PopoutTrayManager {
         if (!(popout.getWindow() instanceof Frame)) {
             return;
         }
+        popouts.add(popout);
         boolean showAlways = settings.getBoolean("trayIconAlways")
                 && settings.getBoolean("trayPopoutIndividual");
         if (showAlways) {
@@ -79,9 +84,12 @@ public class PopoutTrayManager {
     public void updateShowIconSettings() {
         boolean keepVisible = settings.getBoolean("trayIconAlways")
                 && settings.getBoolean("trayPopoutIndividual");
-        for (Map.Entry<DockPopout, TrayIconManager> entry : icons.entrySet()) {
-            if (!inTray.contains(entry.getKey())) {
-                entry.getValue().setIconVisible(keepVisible);
+        for (DockPopout popout : popouts) {
+            if (!inTray.contains(popout)) {
+                TrayIconManager icon = keepVisible ? getIcon(popout) : icons.get(popout);
+                if (icon != null) {
+                    icon.setIconVisible(keepVisible);
+                }
             }
         }
     }
@@ -172,6 +180,7 @@ public class PopoutTrayManager {
      * @param popout The popout
      */
     public void popoutClosed(DockPopout popout) {
+        popouts.remove(popout);
         inTray.remove(popout);
         colors.remove(popout);
         titles.remove(popout);

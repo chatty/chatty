@@ -272,9 +272,6 @@ public class MainGui extends JFrame implements Runnable {
         // Tray/Notifications
         trayIcon = new TrayIconManager();
         trayIcon.addActionListener(new TrayMenuListener());
-        if (client.settings.getBoolean("trayIconAlways")) {
-            trayIcon.setIconVisible(true);
-        }
         popoutTrayManager = new PopoutTrayManager(client.settings,
                 popout -> channels.closePopoutByUser(popout));
         notificationWindowManager = new NotificationWindowManager<>(this);
@@ -1063,6 +1060,7 @@ public class MainGui extends JFrame implements Runnable {
                 windowStateManager.loadWindowStates();
                 windowStateManager.setWindowPosition(MainGui.this);
                 setVisible(true);
+                updateTrayIconSetting();
                 
                 // If not invokeLater() seemed to move dialogs on start when
                 // maximized and not restoring location due to off-screen
@@ -5640,6 +5638,7 @@ public class MainGui extends JFrame implements Runnable {
                 } else if (setting.equals("trayPopoutColors")) {
                     popoutTrayManager.updateImages();
                 } else if (setting.equals("trayIconAlways") || setting.equals("trayPopoutIndividual")) {
+                    updateTrayIconSetting();
                     popoutTrayManager.updateShowIconSettings();
                 } else if (setting.equals("webp")) {
                     if (bool) {
@@ -5718,6 +5717,8 @@ public class MainGui extends JFrame implements Runnable {
                     emotesDialog.setEmoteScale(((Long)value).intValue());
                 } else if (setting.equals("smilies")) {
                     updateSmilies();
+                } else if (setting.equals("nType")) {
+                    updateTrayIconSetting();
                 }
             }
             if (setting.equals("liveStreamsSorting")
@@ -5965,6 +5966,12 @@ public class MainGui extends JFrame implements Runnable {
                 && !client.settings.getBoolean("trayIconAlways")) {
             trayIcon.setIconVisible(false);
         }
+    }
+    
+    private void updateTrayIconSetting() {
+        boolean showAlways = client.settings.getLong("nType") == NotificationSettings.NOTIFICATION_TYPE_TRAY
+                || client.settings.getBoolean("trayIconAlways");
+        trayIcon.setIconVisible(showAlways || !isVisible());
     }
     
     public void showPopupMessage(String text) {
