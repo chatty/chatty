@@ -78,15 +78,24 @@ public class ChatGif {
             String[] split = gif.split("\\|", 3);
             try {
                 String[] rangeSplit = split[0].split("-", 2);
-                int start = Integer.parseInt(rangeSplit[0]);
-                int end = Integer.parseInt(rangeSplit[1]);
+                /**
+                 * Like for emotes, characters consisting of two UTF-16
+                 * characters (e.g. many Emoji) are assumed to be counted as
+                 * one, so turn it into String indices (end is inclusive).
+                 * 
+                 * Not sure if non-ASCII actually appears in these, but this
+                 * should cover it.
+                 */
+                int start = msgText.offsetByCodePoints(0, Integer.parseInt(rangeSplit[0]));
+                // Include last part of surrogate pair by +1 and -1
+                int end = msgText.offsetByCodePoints(0, Integer.parseInt(rangeSplit[1]) + 1) - 1;
 
                 String id = split[1];
                 String url = split[2];
 
                 result.add(new ChatGif(id, url, start, end, msgText.substring(start+1, end)));
-            } catch (NumberFormatException | ArrayIndexOutOfBoundsException ex) {
-                //System.out.println(ex);
+            } catch (NumberFormatException | IndexOutOfBoundsException ex) {
+                // Invalid data or range doesn't fit the message, so ignore
             }
         }
         return result;
