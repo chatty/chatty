@@ -402,6 +402,9 @@ public class Connections {
             c.setConnectionTimeout(session.keepAliveTimeout + 4);
             if (c.getReplacedConnection() != null) {
                 disconnect(c.getReplacedConnection());
+                // Replacing is done, so if this connection has to reconnect
+                // later the topics have to be registered again
+                c.setReplacedConnection(null);
             }
             else {
                 for (Topic topic : c.getTopics()) {
