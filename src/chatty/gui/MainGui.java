@@ -1156,8 +1156,6 @@ public class MainGui extends JFrame implements Runnable {
         popoutsHiddenWithMain.clear();
         popoutTrayManager.restoreHiddenIcons();
         toFront();
-        //cleanupAfterRestoredFromTray();
-        //setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
     
     /**
@@ -3097,6 +3095,29 @@ public class MainGui extends JFrame implements Runnable {
                             removeLayout(layoutName, false);
                             break;
                     }
+                }
+            }
+        });
+        client.commands.addEdt("makeVisible", "Make the main window or a specific channel visible", p -> {
+            if (!p.hasArgs()) {
+                makeVisible();
+            }
+            else {
+                String id = p.getArgs();
+                DockContent content = channels.getDock().getContentById(id);
+                if (content == null && !id.startsWith("#")) {
+                    id = Helper.toChannel(id);
+                    content = channels.getDock().getContentById(id);
+                }
+                if (content != null) {
+                    DockPopout popout = channels.getDock().getPopoutFromContent(content);
+                    if (popout == null || popout.getWindow() instanceof JDialog) {
+                        makeVisible();
+                    }
+                    else {
+                        popoutTrayManager.restore(popout);
+                    }
+                    channels.getDock().setActiveContent(content);
                 }
             }
         });

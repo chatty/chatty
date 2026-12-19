@@ -8,6 +8,7 @@ import chatty.util.ElapsedTime;
 import chatty.util.LogUtil;
 import chatty.util.MiscUtil;
 import chatty.util.SingleInstance;
+import chatty.util.commands.Parameters;
 import chatty.util.settings.Settings;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -156,6 +157,9 @@ public class Chatty {
                 client.joinChannels(Helper.parseChannelsFromString(channel, false));
             }
             client.customCommandLaunch(args1.get("cc"));
+            if (args1.containsKey("makevisible")) {
+                client.commands.performCommand("makeVisible", Room.EMPTY, Parameters.create(args1.get("makevisible")));
+            }
         });
         
         LogUtil.startMemoryUsageLogging();
