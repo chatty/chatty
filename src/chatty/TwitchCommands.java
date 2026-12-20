@@ -495,7 +495,7 @@ public class TwitchCommands {
             client.g.printSystem(p.getRoom(), getInvalidParametersMessage(p));
             return;
         }
-        User user = client.getUser(p.getChannel(), args.get(0));
+        User user = client.getUser(p.getChannel(), StringUtil.trim(args.get(0)));
         String msg = String.format("Trying to %s %s%s..",
                 p.getCommand().getName(),
                 user.getName(),
