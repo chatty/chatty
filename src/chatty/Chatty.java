@@ -105,21 +105,7 @@ public class Chatty {
         Chatty.args = args;
         
         Map<String, String> parsedArgs = MiscUtil.parseArgs(args);
-        
-        /**
-         * Continue only if single instance mode isn't enabled or registering
-         * succeeded.
-         */
-        if (parsedArgs.containsKey("single")) {
-            int port = getInstancePort(parsedArgs);
-            if (!SingleInstance.registerInstance(port)) {
-                SingleInstance.notifyRunningInstance(port,
-                        encodeParametersToJSON(parsedArgs));
-                // Exit program
-                return;
-            }
-        }
-        
+
         if (parsedArgs.containsKey("appwdir") && !parsedArgs.containsKey("regularwdir")) {
             Path path = Stuff.determineJarPath();
             if (path != null) {
@@ -146,7 +132,40 @@ public class Chatty {
         if (parsedArgs.containsKey("debugdir")) {
             paths.setCustom(PathType.DEBUG, parsedArgs.get("debugdir"), "-debugdir", true);
         }
-        
+
+        /**
+         * Setting single instance mode: Check if the file lock is being held,
+         * which means an instance with the "singleInstance" setting enabled is
+         * already running on the same settings directory. Requires the settings
+         * directory to have been determined.
+         *
+         * If locked, send the parameters to the other instance and exit. If
+         * not, continue to after loading settings and only if "singleInstance"
+         * is enabled lock the file and start server to listen for other
+         * instances.
+         */
+        if (SingleInstance.notifyLockedInstance(getPath(PathType.SETTINGS),
+                encodeParametersToJSON(parsedArgs))) {
+            return;
+        }
+
+        /**
+         * Launch option single instance mode: If the "-single" option is set,
+         * check if the default or given port is already registered.
+         *
+         * If registered, send the parameters to it and exit. If not, start
+         * listening on the port for other instances.
+         */
+        if (parsedArgs.containsKey("single")) {
+            int port = getInstancePort(parsedArgs);
+            if (!SingleInstance.registerInstance(port)) {
+                SingleInstance.notifyRunningInstance(port,
+                        encodeParametersToJSON(parsedArgs));
+                // Exit program
+                return;
+            }
+        }
+
         final TwitchClient client = new TwitchClient(parsedArgs);
         
         // Adding listener just in case, will do nothing if not used
@@ -159,6 +178,9 @@ public class Chatty {
             client.customCommandLaunch(args1.get("cc"));
             if (args1.containsKey("makevisible")) {
                 client.commands.performCommand("makeVisible", Room.EMPTY, Parameters.create(args1.get("makevisible")));
+            }
+            if (client.settings.getBoolean("singleInstanceMakeVisible")) {
+                client.commands.performCommand("makeVisible", Room.EMPTY, Parameters.create(""));
             }
         });
         
@@ -173,7 +195,7 @@ public class Chatty {
      * @return The JSON String
      */
     @SuppressWarnings("unchecked") // Raw type
-    private static String encodeParametersToJSON(Map<String, String> parameters) {
+    static String encodeParametersToJSON(Map<String, String> parameters) {
         JSONObject object = new JSONObject();
         object.putAll(parameters);
         return object.toJSONString();

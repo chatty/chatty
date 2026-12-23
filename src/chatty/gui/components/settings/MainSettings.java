@@ -85,7 +85,13 @@ public class MainSettings extends SettingsPanel {
         
         SettingsUtil.addLabeledComponent(startSettingsPanel, "minimizeOnStart", 0, 6, 2, GridBagConstraints.EAST,
                 d.addComboLongSetting("minimizeOnStart", 0, 1, 2));
+
+        gbc = d.makeGbc(0, 7, 2, 1, GridBagConstraints.WEST);
+        startSettingsPanel.add(d.addSimpleBooleanSetting("singleInstance"), gbc);
         
+        gbc = d.makeGbcSub(0, 8, 2, 1, GridBagConstraints.WEST);
+        startSettingsPanel.add(d.addSimpleBooleanSetting("singleInstanceMakeVisible"), gbc);
+
         //==========
         // Language
         //==========

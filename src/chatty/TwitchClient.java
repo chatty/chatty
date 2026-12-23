@@ -53,6 +53,7 @@ import chatty.util.ProcessManager;
 import chatty.util.Pronouns;
 import chatty.util.RawMessageTest;
 import chatty.util.ReplyManager;
+import chatty.util.SingleInstance;
 import chatty.util.Sound;
 import chatty.util.Speedruncom;
 import chatty.util.StreamHighlightHelper;
@@ -250,6 +251,11 @@ public class TwitchClient {
                 +" [Launch Options] "+ManagementFactory.getRuntimeMXBean().getInputArguments());
         
         Helper.checkSLF4JBinding();
+
+        // Startup check in Chatty.main() ran before Logging was set up
+        for (String warning : SingleInstance.getAndClearNotifyWarnings()) {
+            LOGGER.warning("Single instance error during startup: "+warning);
+        }
         
         // Settings
         settingsManager = new SettingsManager();
@@ -257,6 +263,21 @@ public class TwitchClient {
         settingsManager.defineSettings();
         settingsManager.loadSettingsFromFile();
         settingsManager.loadCommandLineSettings(args);
+        if (settings.getBoolean("singleInstance")) {
+            Path settingsDir = Chatty.getPath(PathType.SETTINGS);
+            if (!SingleInstance.registerLockedInstance(settingsDir)) {
+                /**
+                 * Another instance acquired the lock since the check on
+                 * startup (e.g. both started at the same time).
+                 */
+                if (SingleInstance.notifyLockedInstance(settingsDir,
+                        Chatty.encodeParametersToJSON(args))) {
+                    LOGGER.info("Another instance is already running, exiting");
+                    System.exit(0);
+                }
+                LOGGER.warning("Single instance: Could not register or notify other instance, continuing");
+            }
+        }
         settingsManager.overrideSettings();
         settingsManager.debugSettings();
         settingsManager.backupFiles();

@@ -465,6 +465,8 @@ public class SettingsManager {
         settings.addBoolean("bufferStrategy1", false);
         settings.addBoolean("mainResizable", true);
         settings.addBoolean("splash", true);
+        settings.addBoolean("singleInstance", false);
+        settings.addBoolean("singleInstanceMakeVisible", false);
         settings.addBoolean("hideStreamsOnMinimize", true);
         settings.addLong("inputFocus", 0);
         settings.addList("icons", new ArrayList<>(), Setting.STRING);

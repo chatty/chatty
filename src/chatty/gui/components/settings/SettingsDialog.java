@@ -107,7 +107,7 @@ public class SettingsDialog extends JDialog implements ActionListener {
             "logLockFiles", "logMessageTemplate",
             "laf", "lafTheme", "lafFontScale", "language", "timezone", "locale",
             "userDialogMessageLimit", "cachePath", "imgPath", "exportPath",
-            "webp", "inputLimitsEnabled", "chatInsertTop"
+            "webp", "inputLimitsEnabled", "chatInsertTop", "singleInstance"
     ));
     
     private final Set<String> reconnectRequiredDef = new HashSet<>(Arrays.asList(

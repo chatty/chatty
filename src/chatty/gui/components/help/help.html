@@ -1435,6 +1435,10 @@ MiniK   http://static-cdn.jtvnw.net/emoticons/v1/25/1.0     set:793 id:3287</pre
         <dd>Currently only the <code>-channel</code>, <code>-cc</code> and
             <code>-makevisible</code> (make running instance visible)
             parameters are forwarded to an already running instance.</dd>
+        <dd>Single instance mode can also be enabled in the Settings, which
+            prevents more than one instance from starting on the same setting
+            directory (using a file lock to determine if an instance is already
+            running, listening on a port only to get info from other instances).</dd>
         
         <dt><code>-cc &lt;name&gt; [parameters]</code></dt>
         <dd>Execute the Custom Command with the given name on start. The
