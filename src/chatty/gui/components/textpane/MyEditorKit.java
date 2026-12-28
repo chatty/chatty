@@ -188,6 +188,9 @@ class MyEditorKit extends StyledEditorKit {
             String kind = elem.getName();
             if (kind != null) {
                 if (kind.equals(AbstractDocument.ContentElementName)) {
+                    if (elem.getAttributes().isDefined(ChannelTextPane.Attribute.HIDDEN_TEXT)) {
+                        return new HiddenView(elem);
+                    }
                     return new WrapLabelView(elem);
                 } else if (kind.equals(AbstractDocument.ParagraphElementName)) {
                     return new MyParagraphView(elem);

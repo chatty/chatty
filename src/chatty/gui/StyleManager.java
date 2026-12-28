@@ -54,6 +54,7 @@ public class StyleManager implements StyleServer {
             "nickColorCorrection",
             "mentions", "mentionsInfo", "markHoveredUser", "highlightMatchesAll",
             "nickColorBackground", "mentionMessages", "msgColorsLinks",
+            "replyPreview",
             "sharedBadges", "sharedLogoSize", "sharedLogoAlways",
             "inputHistoryMultirowRequireCtrl" // Not delievered through this
             ));
@@ -233,6 +234,7 @@ public class StyleManager implements StyleServer {
         addLongSetting(Setting.MENTIONS, "mentions");
         addLongSetting(Setting.MENTIONS_INFO, "mentionsInfo");
         addLongSetting(Setting.MENTION_MESSAGES, "mentionMessages");
+        addBooleanSetting(Setting.REPLY_PREVIEW, "replyPreview");
         // Deleted Messages Settings
         String deletedMessagesMode = settings.getString("deletedMessagesMode");
         long deletedMessagesModeNumeric = 0;

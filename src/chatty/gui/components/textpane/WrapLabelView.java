@@ -157,8 +157,30 @@ public class WrapLabelView extends LabelView {
         }
     }
     
+    private boolean isForcedLineBreak() {
+        return getAttributes().getAttribute(Attribute.FORCE_LINE_BREAK) != null;
+    }
+    
+    /**
+     * An element marked with FORCE_LINE_BREAK ends the current row, so
+     * anything after it starts on a new row within the same paragraph.
+     */
+    @Override
+    public int getBreakWeight(int axis, float pos, float len) {
+        if (axis == View.X_AXIS && isForcedLineBreak()) {
+            return ForcedBreakWeight;
+        }
+        return super.getBreakWeight(axis, pos, len);
+    }
+    
     @Override
     public View breakView(int axis, int p0, float pos, float len) {
+        if (axis == View.X_AXIS && isForcedLineBreak()) {
+            if (p0 == getStartOffset()) {
+                return this;
+            }
+            return createFragment(p0, getEndOffset());
+        }
         if (axis == View.X_AXIS) {
             resetBreakSpots();
         }

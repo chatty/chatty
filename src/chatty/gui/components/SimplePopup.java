@@ -6,6 +6,7 @@ import chatty.util.ElapsedTime;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -38,7 +39,16 @@ public class SimplePopup {
                 BorderFactory.createLineBorder(Color.GRAY),
                 BorderFactory.createEmptyBorder(5, 5, 5, 5));
     
-    public enum BorderStyle { REGULAR, ERROR }
+    /**
+     * Dark and light border combined, so that it stands out on any background.
+     */
+    private static final Border POPUP_BORDER_PROMINENT = BorderFactory.createCompoundBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(Color.BLACK, 1),
+                        BorderFactory.createLineBorder(Color.WHITE, 2)),
+                BorderFactory.createEmptyBorder(5, 10, 5, 10));
+    
+    public enum BorderStyle { REGULAR, ERROR, PROMINENT }
     
     private final Component owner;
     private final SimplePopupListener listener;
@@ -105,7 +115,23 @@ public class SimplePopup {
         
         JLabel label = new JLabel(text);
         label.setOpaque(false);
-        label.setBorder(borderStyle == BorderStyle.REGULAR ? POPUP_BORDER_REGULAR : POPUP_BORDER_ERROR);
+        switch (borderStyle) {
+            case REGULAR:
+                label.setBorder(POPUP_BORDER_REGULAR);
+                break;
+            case ERROR:
+                label.setBorder(POPUP_BORDER_ERROR);
+                break;
+            case PROMINENT:
+                label.setBorder(POPUP_BORDER_PROMINENT);
+                label.setText("\u25BC  "+text+"  \u25BC");
+                label.setFont(label.getFont().deriveFont(Font.BOLD));
+                label.setOpaque(true);
+                // Set black background to fit the border
+                label.setBackground(new Color(30, 30, 30));
+                label.setForeground(Color.WHITE);
+                break;
+        }
         label.addMouseMotionListener(new MouseAdapter() {
             
             private int movedCount;
@@ -173,7 +199,18 @@ public class SimplePopup {
         }
     }
     
-    private void hidePopup() {
+    /**
+     * Move the popup to a new position. For scrolling updating works through
+     * listening to scrollbar adjustments, but this covers other cases as well.
+     *
+     * @param position The position in the text component
+     */
+    public void update(int position) {
+        this.position = position;
+        update();
+    }
+    
+    public void hidePopup() {
         Debugging.edtLoud();
         hideNow();
         showDuration = 0;

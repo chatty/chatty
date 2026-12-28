@@ -294,6 +294,26 @@ public class LinkController extends MouseAdapter {
             // because this is used to change the focus to the input
             mouseClickedListener.mouseClicked(channel, false);
         }
+        // Not on mousePressed, since scrolling while the mouse button is still
+        // pressed would select text
+        if (e.getClickCount() == 1 && SwingUtilities.isLeftMouseButton(e)) {
+            Element element = getElement(e);
+            if (element != null
+                    && canJumpToMessage(e, element)
+                    && ((ChannelTextPane) e.getSource()).jumpToMessage(getReplyPreviewMsgId(element))) {
+                popup.hide();
+            }
+        }
+    }
+    
+    /**
+     * Check if this is the message in the reply preview and the original
+     * message is still in chat.
+     */
+    private boolean canJumpToMessage(MouseEvent e, Element element) {
+        return e.getSource() instanceof ChannelTextPane
+                && element.getAttributes().isDefined(Attribute.REPLY_PREVIEW)
+                && ((ChannelTextPane) e.getSource()).hasMessage(getReplyPreviewMsgId(element));
     }
     
     @Override
@@ -317,7 +337,7 @@ public class LinkController extends MouseAdapter {
         CachedImage<ChatGif> chatGifImage = getChatGifImage(element);
         CachedImage<Usericon> usericonImage = getUsericonImage(element);
         String replacedText = getReplacedText(element);
-        String replyMsgId = getReplyText(element);
+        String replyParentMsgId = getReplyParentMsgId(element);
         User mention = getMention(element);
         String hypeChatInfo = (String) element.getAttributes().getAttribute(Attribute.HYPE_CHAT);
         boolean isRestricted = element.getAttributes().getAttribute(ChannelTextPane.Attribute.IS_RESTRICTED) != null;
@@ -329,8 +349,8 @@ public class LinkController extends MouseAdapter {
             popup.show(textPane, element, p -> p.setText(POPUP_HTML_PREFIX+"GIF Keyboard<br />"+chatGifImage.getObject().msgText), chatGifImage.getImageIcon().getIconWidth());
         } else if (replacedText != null) {
             popup.show(textPane, element, p -> makeReplacementPopupText(replacedText, p), 1);
-        } else if (replyMsgId != null) {
-            popup.show(textPane, element, p -> makeReplyPopupText(replyMsgId, p), 1);
+        } else if (replyParentMsgId != null) {
+            popup.show(textPane, element, p -> makeReplyPopupText(element, p), 1);
         } else if (mention != null && mentionMessages > 0) {
             popup.show(textPane, element, p -> makeMentionPopupText(mention, p, mentionMessages), 1);
         } else if (isRestricted) {
@@ -350,7 +370,8 @@ public class LinkController extends MouseAdapter {
                 || usericonImage != null
                 || chatGifImage != null
                 || isRestricted
-                || hypeChatInfo != null;
+                || hypeChatInfo != null
+                || canJumpToMessage(e, element);
         
         if (isClickableElement) {
             textPane.setCursor(HAND_CURSOR);
@@ -404,7 +425,7 @@ public class LinkController extends MouseAdapter {
         return (User) e.getAttributes().getAttribute(ChannelTextPane.Attribute.MENTION);
     }
     
-    private String getMsgId(Element e) {
+    private static String getMsgId(Element e) {
         return (String) e.getAttributes().getAttribute(ChannelTextPane.Attribute.MSG_ID);
     }
     
@@ -437,8 +458,12 @@ public class LinkController extends MouseAdapter {
         return (String)(e.getAttributes().getAttribute(ChannelTextPane.Attribute.REPLACEMENT_FOR));
     }
     
-    private String getReplyText(Element e) {
+    private static String getReplyParentMsgId(Element e) {
         return (String)(e.getAttributes().getAttribute(ChannelTextPane.Attribute.REPLY_PARENT_MSG_ID));
+    }
+    
+    private String getReplyPreviewMsgId(Element e) {
+        return (String)(e.getAttributes().getAttribute(ChannelTextPane.Attribute.REPLY_PREVIEW));
     }
     
     private Object getSource(Attribute attribute, Element e) {
@@ -500,8 +525,11 @@ public class LinkController extends MouseAdapter {
                  * calculate the right side of the letter. Not sure if there's a
                  * better way to get this, like getting the actual view bounding
                  * box.
+                 * 
+                 * The same applies to the reply preview, which shows a popup.
                  */
-                if (getUrl(element) != null) {
+                if (getUrl(element) != null
+                        || element.getAttributes().isDefined(Attribute.REPLY_PREVIEW)) {
                     AttributeSet attr = element.getAttributes();
                     // text.getFont() likely not the same as the attributes
                     Font font = new Font(StyleConstants.getFontFamily(attr), Font.PLAIN, StyleConstants.getFontSize(attr));
@@ -1035,12 +1063,27 @@ public class LinkController extends MouseAdapter {
     // Reply Popup
     //-------------
     
-    private static void makeReplyPopupText(String replyMsgId, MyPopup p) {
-        List<Reply> replies = ReplyManager.getReplies(replyMsgId);
+    private static void makeReplyPopupText(Element element, MyPopup p) {
+        String replyParentMsgId = getReplyParentMsgId(element);
+        String msgId = null;
+        if (element.isLeaf()) {
+            Element userElement = ChannelTextPane.getUserElementFromLine(element.getParentElement(), true);
+            if (userElement != null) {
+                msgId = getMsgId(userElement);
+            }
+        }
+        List<Reply> replies = ReplyManager.getReplies(replyParentMsgId);
         StringBuilder b = new StringBuilder();
         if (replies != null) {
             for (Reply reply : replies) {
+                boolean mark = reply.msgId != null && (reply.msgId.equals(replyParentMsgId) || reply.msgId.equals(msgId));
+                if (mark) {
+                    b.append("<em>");
+                }
                 b.append(StringUtil.addLinebreaks(Helper.htmlspecialchars_encode(reply.userMsg), 70, true));
+                if (mark) {
+                    b.append("</em>");
+                }
                 b.append("<br />");
             }
         }
@@ -1161,8 +1204,9 @@ public class LinkController extends MouseAdapter {
             
             Long lineId = (Long) getSource(Attribute.LINE_ID, element);
             User user = (User) getSource(Attribute.LOCAL_USER, element);
-            if (user == null && element.getParentElement() != null) {
-                user = ChannelTextPane.getUserFromLine(element.getParentElement());
+            if (user == null) {
+                Element lineElement = element.isLeaf() ? element.getParentElement() : element;
+                user = ChannelTextPane.getUserFromLine(lineElement);
             }
             String sourceChannel = user != null ? user.getChannel() : null;
             if (lineId != null

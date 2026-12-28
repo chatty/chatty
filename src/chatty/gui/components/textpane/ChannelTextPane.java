@@ -54,6 +54,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
+import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -166,7 +167,8 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         IS_REPLACEMENT, REPLACEMENT_FOR, REPLACED_WITH, COMMAND, ACTION_BY,
         ACTION_REASON,
         
-        REPLY_PARENT_MSG, REPLY_PARENT_MSG_ID,
+        REPLY_PARENT_MSG, REPLY_PARENT_MSG_ID, REPLY_PREVIEW, FORCE_LINE_BREAK, HIDDEN_TEXT,
+        REPLY_PARENT_USER, REPLY_PREVIEW_DELETED, REPLY_PREVIEW_ICON,
         HYPE_CHAT,
         
         OBJECT_ID
@@ -196,7 +198,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         SHOW_TOOLTIPS, SHOW_TOOLTIP_IMAGES, BOTTOM_MARGIN,
         
         DISPLAY_NAMES_MODE,
-        MENTIONS, MENTIONS_INFO, MENTION_MESSAGES,
+        MENTIONS, MENTIONS_INFO, MENTION_MESSAGES, REPLY_PREVIEW,
         HIGHLIGHT_HOVERED_USER, HIGHLIGHT_MATCHES_ALL, USERCOLOR_BACKGROUND,
         SHARED_BADGES, SHARED_LOGO_SIZE, SHARED_LOGO_ALWAYS
     }
@@ -297,6 +299,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             updateTimer.stop();
         }
         scrollManager.cleanUp();
+        hideLinePopup();
         linkController.cleanUp();
         // Clearing the images returns false on imageUpdate() to stop animator
         // threads
@@ -596,7 +599,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             // Output with emotes, but don't turn URLs into clickable links
             boolean ignoreLinks = !isAnnouncement;
             java.util.List<Match> highlightMatches = Match.shiftMatchList(message.highlightMatches, -offset);
-            printSpecialsNormal(message.attachedMessage, message.user, style, message.emotes, ignoreLinks, false, highlightMatches, null, null, message.tags);
+            printSpecialsNormal(message.attachedMessage, message.user, style, message.emotes, ignoreLinks, false, highlightMatches, null, null, message.tags, false);
             if (showBrackets) {
                 print("]", style);
             }
@@ -657,7 +660,9 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             style = styles.highlight(color);
         } else {
             style = styles.standard(color);
-        }       
+        }
+        boolean replyPreviewAdded = styles.isEnabled(Setting.REPLY_PREVIEW)
+                && printReplyPreview(message.tags, user, style);
         printTimestamp(style, message.historicTimeStamp);
         String hypeChatText = message.tags.getHypeChatAmountText();
         if (hypeChatText != null) {
@@ -673,7 +678,8 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         print(" ", style);
         boolean chatGifAdded = printSpecialsNormal(text, user, style, emotes, false, message.bits > 0,
                 message.highlightMatches,
-                message.replaceMatches, message.replacement, message.tags);
+                message.replaceMatches, message.replacement, message.tags,
+                replyPreviewAdded);
         
         if (message.highlighted) {
             setLineHighlighted(getCurrentParagraphOffset(), message.highlightSource);
@@ -903,7 +909,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
                  * messages.
                  */
                 if (line.getAttributes().containsAttribute(Attribute.COMMAND, command)) {
-                    Element infoElement = getElementContainingAttributeKey(line,
+                    Element infoElement = getFirstElementContainingAttributeKey(line,
                         Attribute.IS_APPENDED_INFO);
                     if (infoElement == null) {
                         Debugging.println("modlog", "ModLog: No info");
@@ -1011,7 +1017,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
      * @param key The key of the attributes the searched element should have
      * @return The found Element
      */
-    private static Element getElementContainingAttributeKey(Element parent, Object key) {
+    private static Element getFirstElementContainingAttributeKey(Element parent, Object key) {
         for (int i = 0; i < parent.getElementCount(); i++) {
             Element element = parent.getElement(i);
             if (element.getAttributes().isDefined(key)) {
@@ -1020,7 +1026,25 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         }
         return null;
     }
-
+    
+    /**
+     * Gets the last element containing the given key in it's attributes, or
+     * null if it wasn't found.
+     * 
+     * @param parent The Element whose subelements are searched
+     * @param key The key of the attributes the searched element should have
+     * @return The found Element
+     */
+    private static Element getLastElementContainingAttributeKey(Element parent, Object key) {
+        for (int i = parent.getElementCount() - 1; i >= 0; i--) {
+            Element element = parent.getElement(i);
+            if (element.getAttributes().isDefined(key)) {
+                return element;
+            }
+        }
+        return null;
+    }
+    
     /**
      * Adds or increases the number behind the given ban message.
      * 
@@ -1057,7 +1081,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             //---------------------------------------
             // Find and handle current appended info
             //---------------------------------------
-            Element infoElement = getElementContainingAttributeKey(line,
+            Element infoElement = getFirstElementContainingAttributeKey(line,
                     Attribute.IS_APPENDED_INFO);
             
             boolean isNew = false;
@@ -1288,6 +1312,8 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         int mode = styles.getInt(Setting.DELETED_MESSAGES_MODE);
         boolean delete = mode < DELETED_MESSAGES_KEEP;
         
+        deleteReplyPreviews(user, targetMsgId, mode);
+        
         boolean first = true;
         for (Userline l : getUserLines(user)) {
             boolean msgIdMatches = targetMsgId == null || targetMsgId.equals(getIdFromElement(l.userElement));
@@ -1512,6 +1538,13 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         //   2   6   4
         //     4
         
+        if (maxLength > 0) {
+            // Hidden text shouldn't take away from the visible message
+            Element hidden = getFirstElementContainingAttributeKey(elementToRemove, Attribute.HIDDEN_TEXT);
+            if (hidden != null) {
+                maxLength += hidden.getEndOffset() - hidden.getStartOffset();
+            }
+        }
         if (maxLength > 0 && msgLength > maxLength) {
             // Delete part of the message if it exceeds the maximum length
             try {
@@ -1524,7 +1557,9 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
                 LOGGER.warning("Bad location");
             }
         }
-        doc.setCharacterAttributes(lineStart, msgEnd - lineStart, styles.deleted(), false);
+        // Don't include reply preview, if present
+        int strikeStart = getReplyPreviewEndIndex(elementToRemove);
+        doc.setCharacterAttributes(strikeStart, msgEnd - strikeStart, styles.deleted(), false);
         setLineDeleted(lineStart);
     }
     
@@ -2712,7 +2747,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             TagEmotes emotes, boolean ignoreLinks, boolean containsBits,
             java.util.List<Match> highlightMatches,
             java.util.List<Match> replacements, String replacement,
-            MsgTags tags) {
+            MsgTags tags, boolean hideReplyMention) {
         // Where stuff was found
         TreeMap<Integer,Integer> ranges = new TreeMap<>();
         // The style of the stuff (basicially metadata)
@@ -2721,8 +2756,15 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         if (tags != null && tags.isReply() && text.startsWith("@")) {
             Pair<User, String> replyData = getReplyData(tags);
             if (replyData.value != null) {
-                ranges.put(0, 0);
-                rangesStyle.put(0, styles.reply(replyData.value, tags.getReplyParentMsgId()));
+                int mentionLength = hideReplyMention
+                        ? getReplyMentionLength(text, tags, replyData, replacements) : 0;
+                if (mentionLength > 0) {
+                    ranges.put(0, mentionLength - 1);
+                    rangesStyle.put(0, styles.hidden(style));
+                } else {
+                    ranges.put(0, 0);
+                    rangesStyle.put(0, styles.reply(replyData.value, tags.getReplyParentMsgId()));
+                }
             }
         }
         
@@ -3013,7 +3055,262 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
                 }
             }
         }
-        return new Pair(user, replyMsgText);
+        return new Pair<>(user, replyMsgText);
+    }
+    
+    /**
+     * Max length of the replied-to message text shown above a reply.
+     */
+    private static final int REPLY_PREVIEW_MAX_LENGTH = 150;
+    
+    /**
+     * Print a reply preview, containing the user and message the reply refers
+     * to.
+     * 
+     * It's output on it's own row before the actual reply, but in the same
+     * paragraph, so that both parts are handled as one for e.g. removing lines,
+     * background colour, spacing. A special Attribute is used to add a line
+     * break that doesn't split it into separate paragraphs. Actions that are
+     * supposed to affect the reply seem to look for the User Attribute, so that
+     * should still work. The reply preview uses the Mention Attribute for the
+     * clickable username, so that shouldn't interfere.
+     * 
+     * @param tags The tags of the reply
+     * @param user The author of the reply
+     * @param lineStyle The style of the reply message text
+     * @return true if the preview was added, false otherwise
+     */
+    private boolean printReplyPreview(MsgTags tags, User user, AttributeSet lineStyle) {
+        if (tags == null || !tags.isReply()) {
+            return false;
+        }
+        Pair<User, String> replyData = getReplyData(tags);
+        if (StringUtil.isNullOrEmpty(replyData.value)) {
+            return false;
+        }
+        String text = StringUtil.shortenTo(
+                StringUtil.trim(replyData.value.replaceAll("[\\r\\n]+", " ")),
+                REPLY_PREVIEW_MAX_LENGTH);
+        
+        // Insert linebreak (if necessary) with regular style
+        print("", lineStyle);
+        String parentMsgId = tags.getReplyParentMsgId();
+        String parentUsername = getReplyParentUsername(tags, replyData.key);
+        User parentUser = replyData.key;
+        if (parentUser == null && parentUsername != null) {
+            parentUser = main.getUser(user.getChannel(), parentUsername);
+        }
+        
+        // Make styles
+        AttributeSet style = styles.replyPreview(lineStyle, parentMsgId, parentUsername);
+        AttributeSet nameStyle = style;
+        AttributeSet msgStyle = styles.replyPreviewMsg(style);
+        
+        // If replying to message that has already been deleted
+        if (deletedMsgIds.contains(parentMsgId)) {
+            int mode = styles.getInt(Setting.DELETED_MESSAGES_MODE);
+            text = makeDeletedReplyPreviewText(text, mode);
+            msgStyle = styles.deletedReplyPreview(msgStyle, mode);
+            if (mode >= DELETED_MESSAGES_KEEP) {
+                nameStyle = styles.deletedReplyPreview(style, mode);
+            }
+        }
+        
+        // Print
+        print("[ReplyTo] ", styles.replyPreviewIcon());
+        int msgStart = getReplyPreviewMsgStart(text);
+        if (msgStart > 0) {
+            // Name without the brackets is clickable
+            print("<", nameStyle);
+            print(text.substring(1, msgStart - 2),
+                    parentUser != null ? styles.replyPreviewUser(parentUser, parentMsgId, nameStyle) : nameStyle);
+            print("> ", nameStyle);
+        }
+        print(text.substring(msgStart), msgStyle);
+        // Separate element that ends the row (see WrapLabelView)
+        MutableAttributeSet breakStyle = new SimpleAttributeSet(style);
+        breakStyle.addAttribute(Attribute.FORCE_LINE_BREAK, true);
+        print(" ", breakStyle);
+        return true;
+    }
+    
+    /**
+     * Get the length of the "@user " that Twitch adds in front of replies.
+     * 
+     * @param text The text of the reply
+     * @param tags The tags of the reply
+     * @param replyData The data of the replied-to message
+     * @param replacements Parts of the text to be replaced, may be null
+     * @return The length, including the space, or 0 if it should not be hidden
+     * (not the name of the replied-to user, nothing else in the message or
+     * something in it has to be replaced)
+     */
+    private int getReplyMentionLength(String text, MsgTags tags,
+            Pair<User, String> replyData, java.util.List<Match> replacements) {
+        int length = text.indexOf(' ') + 1;
+        if (length < 3 || StringUtil.trim(text.substring(length)).isEmpty()) {
+            return 0;
+        }
+        if (replacements != null) {
+            for (Match m : replacements) {
+                if (m.start < length) {
+                    return 0;
+                }
+            }
+        }
+        String mentioned = text.substring(1, length - 1);
+        int msgStart = getReplyPreviewMsgStart(replyData.value);
+        if ((msgStart > 0 && mentioned.equalsIgnoreCase(replyData.value.substring(1, msgStart - 2)))
+                || mentioned.equalsIgnoreCase(getReplyParentUsername(tags, replyData.key))) {
+            return length;
+        }
+        return 0;
+    }
+    
+    /**
+     * Get where the message starts in the reply preview text.
+     * 
+     * @param text The text in the format "&lt;name&gt; message"
+     * @return The index, or 0 if there is no name
+     */
+    private static int getReplyPreviewMsgStart(String text) {
+        int nameEnd = text.indexOf("> ");
+        return text.startsWith("<") && nameEnd > 1 ? nameEnd + 2 : 0;
+    }
+    
+    /**
+     * Get the username (not display name) of the author of the replied-to
+     * message.
+     * 
+     * @param tags The tags of the reply
+     * @param user The author, if already known, may be null
+     * @return The username, or null if not known
+     */
+    private String getReplyParentUsername(MsgTags tags, User user) {
+        String username = tags.get("reply-parent-user-login");
+        if (!StringUtil.isNullOrEmpty(username)) {
+            return username;
+        }
+        if (user != null) {
+            return user.getName();
+        }
+        // Usually for sent messages
+        for (MentionCheck check : lastUsers.getItems()) {
+            if (check.user.getMessageText(tags.getReplyParentMsgId()) != null) {
+                return check.user.getName();
+            }
+        }
+        return null;
+    }
+    
+    private static final int MAX_DELETED_MSG_IDS = 2000;
+    
+    /**
+     * Set of msg ids of all (not just those targeted by msgId) recently deleted
+     * messages, so that replies to already deleted messages can show deleted
+     * text (oldest are removed first).
+     */
+    private final Set<String> deletedMsgIds = Collections.newSetFromMap(
+            new LinkedHashMap<String, Boolean>() {
+        
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > MAX_DELETED_MSG_IDS;
+        }
+        
+    });
+    
+    /**
+     * Apply message deletion to reply previews.
+     * 
+     * @param user The user whose messages are deleted
+     * @param targetMsgId The id of the deleted message, null for all messages
+     * of the user
+     * @param mode The deleted messages mode
+     */
+    private void deleteReplyPreviews(User user, String targetMsgId, int mode) {
+        if (targetMsgId != null) {
+            deletedMsgIds.add(targetMsgId);
+        } else {
+            deletedMsgIds.addAll(user.getMessageIds());
+        }
+        for (Element line : iterateLines()) {
+            Element preview = getFirstElementContainingAttributeKey(line, Attribute.REPLY_PREVIEW);
+            if (preview == null || getFirstElementContainingAttributeKey(line, Attribute.REPLY_PREVIEW_DELETED) != null) {
+                continue;
+            }
+            AttributeSet attr = preview.getAttributes();
+            boolean matches;
+            if (targetMsgId != null) {
+                matches = targetMsgId.equals(attr.getAttribute(Attribute.REPLY_PREVIEW));
+            } else {
+                // Lines may be from different channels (e.g. Stream Chat)
+                User replyUser = getUserFromLine(line);
+                matches = user.getName().equals(attr.getAttribute(Attribute.REPLY_PARENT_USER))
+                        && replyUser != null
+                        && replyUser.getChannel().equals(user.getChannel());
+            }
+            if (matches) {
+                deleteReplyPreview(line, preview, mode);
+            }
+        }
+    }
+    
+    /**
+     * Apply message deletion to a single reply preview.
+     * 
+     * @param line The line containing the preview
+     * @param preview The first text element of the preview
+     * @param mode The deleted messages mode
+     */
+    private void deleteReplyPreview(Element line, Element preview, int mode) {
+        AttributeSet style = preview.getAttributes().copyAttributes();
+        int start = preview.getStartOffset();
+        // Not including the space that ends the row
+        int end = getReplyPreviewEndIndex(line) - 1;
+        try {
+            String oldText = doc.getText(start, end - start);
+            String text = makeDeletedReplyPreviewText(oldText, mode);
+            if (!text.equals(oldText)) {
+                // Only change the message, so that the name stays clickable
+                int msgStart = getReplyPreviewMsgStart(oldText);
+                doc.insertString(end, text.substring(msgStart), styles.deletedReplyPreview(styles.replyPreviewMsg(style), mode));
+                remove(start + msgStart, end - start - msgStart);
+            }
+            if (mode >= DELETED_MESSAGES_KEEP) {
+                SimpleAttributeSet deleted = new SimpleAttributeSet(styles.deleted());
+                deleted.addAttribute(Attribute.REPLY_PREVIEW_DELETED, true);
+                doc.setCharacterAttributes(start, text.length(), deleted, false);
+            }
+        } catch (BadLocationException ex) {
+            LOGGER.warning("Bad location: "+ex);
+        }
+    }
+    
+    /**
+     * Change the reply preview text in the same way as a deleted message.
+     * 
+     * @param text The text in the format "&lt;name&gt; message"
+     * @param mode The deleted messages mode
+     * @return 
+     */
+    private static String makeDeletedReplyPreviewText(String text, int mode) {
+        int msgStart = getReplyPreviewMsgStart(text);
+        if (mode < DELETED_MESSAGES_KEEP) {
+            return text.substring(0, msgStart)+"<message deleted>";
+        }
+        int maxLength = msgStart + mode;
+        if (mode > 0 && text.length() > maxLength) {
+            return text.substring(0, maxLength)+"..";
+        }
+        return text;
+    }
+    
+    private static int getReplyPreviewEndIndex(Element line) {
+        if (!line.getElement(0).getAttributes().isDefined(Attribute.REPLY_PREVIEW_ICON)) {
+            return line.getStartOffset();
+        }
+        return getLastElementContainingAttributeKey(line, Attribute.REPLY_PREVIEW).getEndOffset();
     }
     
     private int fCount = 0;
@@ -3924,6 +4221,13 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
      * Manages everything to do with styles (AttributeSets).
      */
     public class Styles {
+        
+        /**
+         * Used for all reply previews. When the style changes only the image is
+         * replaced, since already created views keep using the same icon object.
+         */
+        private final ImageIcon replyPreviewIcon = new ImageIcon();
+        
         /**
          * Styles that are get from the StyleServer
          */
@@ -3985,6 +4289,8 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             SimpleAttributeSet nick = new SimpleAttributeSet(base());
             StyleConstants.setBold(nick, true);
             styles.put("nick", nick);
+            
+            updateReplyPreviewIcon();
 
             //-----------------
             // Paragraph Style
@@ -4128,6 +4434,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             addNumericSetting(Setting.MENTIONS, 0, 0, 200);
             addNumericSetting(Setting.MENTIONS_INFO, 0, 0, 200);
             addNumericSetting(Setting.MENTION_MESSAGES, 0, 0, 200);
+            addSetting(Setting.REPLY_PREVIEW, true);
             addSetting(Setting.HIGHLIGHT_MATCHES_ALL, true);
             addNumericSetting(Setting.USERCOLOR_BACKGROUND, 1, 0, 200);
             addNumericSetting(Setting.FILTER_COMBINING_CHARACTERS, 1, 0, 2);
@@ -4260,6 +4567,12 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
                              */
                             String originalBaseStyle = (String)element.getAttributes().getAttribute(Attribute.ORIGINAL_BASE_STYLE);
                             style = timestamp(styles.get(originalBaseStyle));
+                        }
+                        if (element.getAttributes().getAttribute(Attribute.REPLY_PREVIEW) != null) {
+                            /**
+                             * Keep reduced font size.
+                             */
+                            style = replyPreviewFont(style);
                         }
                         doc.setCharacterAttributes(start, length, style, false);
                     }
@@ -4638,6 +4951,120 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             return style;
         }
         
+        /**
+         * Style for the replied-to message shown above a reply.
+         * 
+         * @param lineStyle The style of the reply message text
+         * @param parentMsgId The id of the replied-to message
+         * @param parentUsername The author of the replied-to message
+         * @return 
+         */
+        public MutableAttributeSet replyPreview(AttributeSet lineStyle, String parentMsgId, String parentUsername) {
+            MutableAttributeSet style = replyPreviewFont(lineStyle);
+            style.addAttribute(Attribute.REPLY_PREVIEW, parentMsgId);
+            if (parentUsername != null) {
+                style.addAttribute(Attribute.REPLY_PARENT_USER, parentUsername);
+            }
+            return style;
+        }
+        
+        /**
+         * The actual message in the reply preview, which shows the thread popup
+         * on hover, like the reply icon.
+         * 
+         * @param previewStyle The style of the reply preview text
+         * @return 
+         */
+        public MutableAttributeSet replyPreviewMsg(AttributeSet previewStyle) {
+            SimpleAttributeSet style = new SimpleAttributeSet(previewStyle);
+            style.addAttribute(Attribute.REPLY_PARENT_MSG_ID, previewStyle.getAttribute(Attribute.REPLY_PREVIEW));
+            return style;
+        }
+        
+        /**
+         * Style of the clickable username of the reply preview.
+         * 
+         * @param user The author of the preview message
+         * @param parentMsgId The id of the preview message
+         * @param previewStyle The style of the reply preview text
+         * @return 
+         */
+        public MutableAttributeSet replyPreviewUser(User user, String parentMsgId, AttributeSet previewStyle) {
+            MutableAttributeSet style;
+            if (isEnabled(Setting.MENTIONS)) {
+                // Use style settings of mentions (colour etc.), if enabled
+                style = mention(user, previewStyle, Setting.MENTIONS);
+            } else {
+                style = new SimpleAttributeSet(previewStyle);
+                style.addAttribute(Attribute.MENTION, user);
+            }
+            if (parentMsgId != null) {
+                // For opening the UserDialog on the correct message
+                style.addAttribute(Attribute.MSG_ID, parentMsgId);
+            }
+            return style;
+        }
+        
+        /**
+         * Text that isn't displayed, but can still be selected and copied (see
+         * HiddenView).
+         * 
+         * @param base
+         * @return 
+         */
+        public MutableAttributeSet hidden(AttributeSet base) {
+            SimpleAttributeSet style = new SimpleAttributeSet(base);
+            style.addAttribute(Attribute.HIDDEN_TEXT, true);
+            return style;
+        }
+        
+        /**
+         * Icon in front of the reply preview. Uses a separate attribute, so
+         * that REPLY_PREVIEW is only on the text.
+         * 
+         * @return 
+         */
+        public MutableAttributeSet replyPreviewIcon() {
+            SimpleAttributeSet style = new SimpleAttributeSet();
+            StyleConstants.setIcon(style, replyPreviewIcon);
+            style.addAttribute(Attribute.REPLY_PREVIEW_ICON, true);
+            return style;
+        }
+        
+        /**
+         * Update the reply preview icon to fit the text height and color of the
+         * reply preview.
+         */
+        private void updateReplyPreviewIcon() {
+            FontMetrics metrics = getFontMetrics(doc.getFont(replyPreviewFont(standard())));
+            int textHeight = Math.max(1, metrics.getAscent() + metrics.getDescent());
+            ImageIcon icon = createReplyLineIcon(textHeight, StyleConstants.getForeground(standard()), 120);
+            replyPreviewIcon.setImage(addSpaceToIcon(icon).getImage());
+        }
+        
+        /**
+         * Style for when the replied-to message has been deleted.
+         * 
+         * @param preview The current style of the reply preview
+         * @param mode The deleted messages mode
+         * @return 
+         */
+        public MutableAttributeSet deletedReplyPreview(AttributeSet preview, int mode) {
+            SimpleAttributeSet style = new SimpleAttributeSet(preview);
+            style.addAttributes(mode < DELETED_MESSAGES_KEEP ? replyPreviewFont(info()) : deleted());
+            style.addAttribute(Attribute.REPLY_PREVIEW_DELETED, true);
+            return style;
+        }
+        
+        private MutableAttributeSet replyPreviewFont(AttributeSet base) {
+            SimpleAttributeSet style = new SimpleAttributeSet(base);
+            int fontSize = StyleConstants.getFontSize(base) - 2;
+            if (fontSize > 0) {
+                StyleConstants.setFontSize(style, fontSize);
+            }
+            return style;
+        }
+        
         public MutableAttributeSet announcement(User user, MsgTags tags) {
             // May be null
             String colorString = tags.get("msg-param-color");
@@ -4713,6 +5140,40 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         return new ImageIcon(res);
     }
     
+    /**
+     * Creates an icon with a line that starts on the right (next to the reply
+     * preview text), goes left and then curves downwards to the reply.
+     * 
+     * @param height The height of the icon, the width is based on it
+     * @param color Line colour
+     * @param alpha Line colour alpha
+     * @return 
+     */
+    private static ImageIcon createReplyLineIcon(int height, Color color, int alpha) {
+        int width = Math.round(height * 1.4f);
+        float thickness = Math.max(1, Math.round(height / 9f));
+        // Center of the line, so that it aligns with full pixels
+        float left = Math.round(height * 0.3f) + thickness / 2;
+        float top = Math.round(height * 0.5f) + thickness / 2;
+        float radius = Math.min(height - top, width - left) * 0.8f;
+        
+        Path2D path = new Path2D.Float();
+        path.moveTo(width, top);
+        path.lineTo(left + radius, top);
+        path.quadTo(left, top, left, top + radius);
+        path.lineTo(left, height);
+        
+        BufferedImage res = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = res.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha));
+        g.setStroke(new BasicStroke(thickness, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+        g.draw(path);
+        g.dispose();
+        return new ImageIcon(res);
+    }
+    
     public static ImageIcon getIconWithOpacity(ImageIcon icon, float opacity) {
         int width = icon.getIconWidth();
         int height = icon.getIconHeight();
@@ -4738,28 +5199,158 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         return getLineForId(lineId) != null;
     }
     
+    private Element getLineForMsgId(String msgId) {
+        if (msgId == null) {
+            return null;
+        }
+        return findLineBy(line -> msgId.equals(getIdFromElement(getUserElementFromLine(line, true))));
+    }
+    
+    /**
+     * Check if the message is still in chat, so that it can be jumped to.
+     * 
+     * @param msgId
+     * @return 
+     */
+    public boolean hasMessage(String msgId) {
+        return getLineForMsgId(msgId) != null;
+    }
+    
+    /**
+     * Scroll to the message (if it isn't completely visible already) and show
+     * a popup pointing to it for a short time.
+     * 
+     * @param msgId
+     * @return true if the message was found, false otherwise
+     */
+    public boolean jumpToMessage(String msgId) {
+        Element line = getLineForMsgId(msgId);
+        if (line == null) {
+            return false;
+        }
+        return jumpToElement(line, "Original Message");
+    }
+    
+    public boolean jumpToElement(Element line, String popupText) {
+        Rectangle bounds = getLineBounds(line);
+        if (bounds != null) {
+            Rectangle visible = getVisibleRect();
+            if (bounds.y < visible.y || bounds.y + bounds.height > visible.y + visible.height) {
+                scrollManager.cancelScrollDownRequest();
+                // Show some of the messages around it as well
+                int margin = Math.max(0, Math.min(visible.height / 4, (visible.height - bounds.height) / 2));
+                scrollRectToVisible(new Rectangle(0, bounds.y - margin, 1,
+                        Math.min(bounds.height + margin * 2, visible.height)));
+            }
+        }
+        showLinePopup(line, popupText, SimplePopup.BorderStyle.PROMINENT);
+        return true;
+    }
+    
+    /**
+     * Get the area of the text of the given line.
+     * 
+     * @param line
+     * @return The bounds, or null if not available
+     */
+    private Rectangle getLineBounds(Element line) {
+        try {
+            Rectangle start = modelToView(line.getStartOffset());
+            Rectangle end = modelToView(line.getEndOffset() - 1);
+            if (start != null && end != null) {
+                return new Rectangle(0, start.y, getWidth(), end.y + end.height - start.y);
+            }
+        } catch (BadLocationException ex) {
+            LOGGER.warning("Bad Location");
+        }
+        return null;
+    }
+    
     private Element getLineForId(long lineId) {
         return findLineBy(line -> line.getAttributes().containsAttribute(Attribute.LINE_ID, lineId));
     }
     
     private SimplePopup linePopup;
     
+    /**
+     * The line the popup is currently shown for, null if not shown.
+     */
+    private Element linePopupLine;
+    
+    /**
+     * The location of the line in the visible area.
+     */
+    private Point linePopupLocation;
+    
+    /**
+     * Keeps the popup next to the line when chat moves.
+     */
+    private final javax.swing.Timer linePopupTimer = new javax.swing.Timer(50, e -> updateLinePopup());
+    
+    private void showLinePopup(Element line, String label, SimplePopup.BorderStyle style) {
+        hideLinePopup();
+        linePopupLocation = getLineLocation(line);
+        if (linePopupLocation == null || !isShowing()) {
+            return;
+        }
+        if (linePopup == null) {
+            linePopup = new SimplePopup(this, () -> clearLinePopup());
+        }
+        linePopupLine = line;
+        linePopup.showPopup(label, line.getStartOffset(), 4000, style);
+        linePopupTimer.start();
+    }
+    
+    private void updateLinePopup() {
+        if (!isShowing()) {
+            // Popup handles being hidden temporarily itself
+            return;
+        }
+        Point location = doesLineExist(linePopupLine) ? getLineLocation(linePopupLine) : null;
+        if (location == null || location.y < 0 || location.y >= getVisibleRect().height) {
+            hideLinePopup();
+        }
+        else if (!location.equals(linePopupLocation)) {
+            linePopupLocation = location;
+            linePopup.update(linePopupLine.getStartOffset());
+        }
+    }
+    
+    private void hideLinePopup() {
+        if (linePopupLine != null) {
+            linePopup.hidePopup();
+            clearLinePopup();
+        }
+    }
+    
+    private void clearLinePopup() {
+        linePopupTimer.stop();
+        linePopupLine = null;
+    }
+    
+    /**
+     * Get the location of the start of the line in the visible area.
+     * 
+     * @param line
+     * @return The location, or null if not available
+     */
+    private Point getLineLocation(Element line) {
+        try {
+            Rectangle rect = modelToView(line.getStartOffset());
+            if (rect != null) {
+                Rectangle visible = getVisibleRect();
+                return new Point(rect.x - visible.x, rect.y - visible.y);
+            }
+        } catch (BadLocationException ex) {
+            LOGGER.warning("Bad Location");
+        }
+        return null;
+    }
+    
     public void scrollToLine(long lineId, String label) {
         Element line = getLineForId(lineId);
         if (line != null) {
-            try {
-                Rectangle rect = modelToView(line.getStartOffset());
-                if (rect != null) {
-                    rect.translate(0, -50);
-                    scrollRectToVisible(rect);
-                }
-                if (linePopup == null) {
-                    linePopup = new SimplePopup(this, () -> {});
-                }
-                linePopup.showPopup(label, line.getStartOffset(), 4000, SimplePopup.BorderStyle.REGULAR);
-            } catch (BadLocationException ex) {
-                LOGGER.warning("Bad Location");
-            }
+            jumpToElement(line, label);
         }
     }
     

@@ -68,6 +68,9 @@ public class ChatSettings extends SettingsPanel {
         main.add(d.addSimpleBooleanSetting("mentionReplyRestricted"), gbc);
         
         gbc = SettingsDialog.makeGbc(0, 9, 3, 1, GridBagConstraints.WEST);
+        main.add(d.addSimpleBooleanSetting("replyPreview"), gbc);
+        
+        gbc = SettingsDialog.makeGbc(0, 10, 3, 1, GridBagConstraints.WEST);
         main.add(d.addSimpleBooleanSetting("chatInsertTop"), gbc);
         
         JPanel pauseChat = addTitledPanel("Pause Chat", 1);

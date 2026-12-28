@@ -414,7 +414,8 @@ public class UserInfoDialog extends JDialog {
         updateMessages();
         infoPanel.update(user);
         singleMessage.setEnabled(currentMsgId != null);
-        pinMessageButton.setEnabled(currentMsgId != null);
+        // The message may not be known (e.g. when opened from a reply preview)
+        pinMessageButton.setEnabled(user.getMessage(currentMsgId) != null);
         if (opened) {
             /**
              * Prevent the buttons from being added/removed at bad times (for

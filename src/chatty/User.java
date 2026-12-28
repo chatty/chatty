@@ -605,6 +605,26 @@ public class User implements Comparable<User> {
         return new ArrayList<>(lines);
     }
     
+    public synchronized List<String> getMessageIds() {
+        if (lines == null) {
+            return new ArrayList<>();
+        }
+        List<String> result = new ArrayList<>();
+        for (User.Message msg : lines) {
+            String msgId = null;
+            if (msg instanceof User.TextMessage) {
+                msgId = ((User.TextMessage) msg).id;
+            }
+            else if (msg instanceof User.SubMessage) {
+                msgId = ((User.SubMessage) msg).id;
+            }
+            if (msgId != null) {
+                result.add(msgId);
+            }
+        }
+        return result;
+    }
+    
     public synchronized int getNumberOfSimilarChatMessages(String compareMsg, int method, long timeframe, float minSimilarity, int minLen, char[] ignoredChars) {
         if (lines == null) {
             return 0;

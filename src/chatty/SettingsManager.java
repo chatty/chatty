@@ -770,6 +770,7 @@ public class SettingsManager {
         
         // Replying
         settings.addBoolean("mentionReplyRestricted", false);
+        settings.addBoolean("replyPreview", true);
 
         // Stream Chat
         settings.addLong("streamChatMessageTimeout", -1);
