@@ -905,14 +905,13 @@ public class Requests {
         if (replyToMsgId != null) {
             data.put("reply_parent_message_id", replyToMsgId);
         }
-        newApi.add(url, "POST", data, api.defaultToken, r -> {
+        // Sending the same message several times must not be prevented
+        newApi.addAlways(url, "POST", data, api.defaultToken, r -> {
             if (r.responseCode == 200) {
                 listener.accept(SendMessageResult.parse(r.text));
             }
             else {
-                listener.accept(new SendMessageResult(false, null, String.format("Error %s (%s)",
-                                                                                                        r.responseCode,
-                                                                                                        r.errorText)));
+                listener.accept(SendMessageResult.error(r.responseCode, getErrorMessage(r.errorText)));
             }
         });
     }

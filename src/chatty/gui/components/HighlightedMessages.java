@@ -309,6 +309,10 @@ public class HighlightedMessages extends JDialog {
         messages.userBanned(user, duration, reason, targetMsgId);
     }
     
+    public void sentMessageResult(String tempMsgId, String msgId, String status) {
+        messages.sentMessageResult(tempMsgId, msgId, status);
+    }
+    
     private void messageAdded(String channel) {
         if ((currentChannel == null || !currentChannel.equals(channel)
                 || currentChannelMessageCount > 12) && showLegacy() > 0) {

@@ -635,7 +635,7 @@ public class TwitchCommands {
     public void requestModsSilent(String channel) {
         if (onChannel(channel, false)) {
             silentModsRequestChannel.add(channel);
-            c.sendSpamProtectedMessage(channel, ".mods", false);
+            c.sendMessage(channel, ".mods", false);
         }
     }
     

@@ -191,6 +191,12 @@ public class RoutingManager {
         }
     }
     
+    public void sentMessageResult(String tempMsgId, String msgId, String status) {
+        for (RoutingTarget target : targets.values()) {
+            target.sentMessageResult(tempMsgId, msgId, status);
+        }
+    }
+    
     public void addBan(User user, long duration, String reason, String targetMsgId) {
         for (RoutingTarget target : targets.values()) {
             target.addBan(user, duration, reason, targetMsgId);

@@ -67,7 +67,7 @@ public class SelectReplyMessage {
             for (User.Message msg : user.getMessages()) {
                 if (msg instanceof User.TextMessage) {
                     User.TextMessage m = (User.TextMessage)msg;
-                    if (!StringUtil.isNullOrEmpty(m.id)) {
+                    if (!StringUtil.isNullOrEmpty(m.getId())) {
                         msgs.add(m);
                     }
                 }
@@ -153,7 +153,7 @@ public class SelectReplyMessage {
         private void confirm() {
             User.TextMessage selected = list.getSelectedValue();
             if (selected != null) {
-                result = new SelectReplyMessageResult(selected.id, selected.text);
+                result = new SelectReplyMessageResult(selected.getId(), selected.text);
             }
             setVisible(false);
         }

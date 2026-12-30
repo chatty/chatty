@@ -19,10 +19,37 @@ public class SendMessageResult {
     public final String msgId;
     public final String dropReasonMessage;
     
+    /**
+     * If true, {@code wasSent} is false, but the message may have been sent
+     * anyway, for example when the connection was lost before a response was
+     * received.
+     */
+    public final boolean isUnconfirmed;
+    
     protected SendMessageResult(boolean ok, String msgId, String dropReasonMessage) {
+        this(ok, msgId, dropReasonMessage, false);
+    }
+    
+    private SendMessageResult(boolean ok, String msgId, String dropReasonMessage, boolean isUnconfirmed) {
         this.wasSent = ok;
         this.msgId = msgId;
         this.dropReasonMessage = dropReasonMessage;
+        this.isUnconfirmed = isUnconfirmed;
+    }
+    
+    /**
+     * Create a result based on an error response.
+     * 
+     * @param responseCode The HTTP response code, or -1 if there was no response
+     * @param errorText May be null
+     * @return 
+     */
+    public static SendMessageResult error(int responseCode, String errorText) {
+        boolean isUnconfirmed = responseCode == -1 || responseCode >= 500;
+        String message = responseCode == -1
+                ? "No response from Twitch"
+                : String.format("Error %s (%s)", responseCode, errorText);
+        return new SendMessageResult(false, null, message, isUnconfirmed);
     }
     
     public static SendMessageResult parse(String json) {
@@ -45,7 +72,7 @@ public class SendMessageResult {
         catch (Exception ex) {
             LOGGER.warning("Failed sending message: "+ex);
         }
-        return new SendMessageResult(false, null, "An error occured sending the message");
+        return new SendMessageResult(false, null, "Invalid response from Twitch", true);
     }
     
 }

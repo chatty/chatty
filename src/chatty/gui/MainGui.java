@@ -3887,6 +3887,9 @@ public class MainGui extends JFrame implements Runnable {
                 if (hypeChatAmount != null) {
                     user.addSub(processMessage(text), tags.getHypeChatInfo(), tags.getId(), tags.getSourceId(), tags.getSourceChannel());
                 }
+                else if (tags.getTempMsgId() != null) {
+                    user.addMessageTempId(processMessage(text), action, tags.getTempMsgId());
+                }
                 else {
                     user.addMessage(processMessage(text), action, tags.getId(), tags.getSourceId(), tags.getSourceChannel(), tags.getHistoricTimeStamp());
                 }
@@ -4080,6 +4083,31 @@ public class MainGui extends JFrame implements Runnable {
             highlightedMessages.addBan(user, -2, null, targetMsgId);
             ignoredMessages.addBan(user, -2, null, targetMsgId);
             routingManager.addBan(user, -2, null, targetMsgId);
+        });
+    }
+    
+    /**
+     * Set actual msg id or add error to sent message.
+     * 
+     * @param user The local user
+     * @param tempMsgId The temporary id the message was output with
+     * @param msgId The actual id, or null if not known
+     * @param status Appended to the message, or null to remove a previous one
+     */
+    public void sentMessageResult(User user, String tempMsgId, String msgId, String status) {
+        // Always add to queue, so it's performed after the message is output
+        SwingUtilities.invokeLater(() -> {
+            if (msgId != null) {
+                user.setSentMessageId(tempMsgId, msgId);
+                updateUserInfoDialog(user);
+            }
+            // Searching by temp id, which is unique to Chatty instance, so just
+            // look everywhere
+            channels.getChannel(user.getRoom()).sentMessageResult(tempMsgId, msgId, status);
+            streamChat.sentMessageResult(tempMsgId, msgId, status);
+            highlightedMessages.sentMessageResult(tempMsgId, msgId, status);
+            ignoredMessages.sentMessageResult(tempMsgId, msgId, status);
+            routingManager.sentMessageResult(tempMsgId, msgId, status);
         });
     }
 
@@ -5762,9 +5790,6 @@ public class MainGui extends JFrame implements Runnable {
                 "nKeepOpenOnHover"));
             if (notificationSettings.contains(setting)) {
                 updateNotificationSettings();
-            }
-            if (setting.equals("spamProtection")) {
-                client.setLinesPerSeconds((String)value);
             }
             if (setting.equals("urlCommandEnabled")) {
                 UrlOpener.setCustomCommandEnabled((Boolean)value);

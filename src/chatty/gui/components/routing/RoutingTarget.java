@@ -355,6 +355,12 @@ public class RoutingTarget {
                 t -> t.userBanned(user, duration, reason, targetMsgId));
     }
     
+    public void sentMessageResult(String tempMsgId, String msgId, String status) {
+        for (TextPane textPane : textPanes.values()) {
+            textPane.sentMessageResult(tempMsgId, msgId, status);
+        }
+    }
+    
     public void refreshStyles() {
         for (TextPane textPane : textPanes.values()) {
             textPane.refreshStyles();

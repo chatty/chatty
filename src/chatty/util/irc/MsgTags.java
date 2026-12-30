@@ -33,6 +33,12 @@ public class MsgTags extends IrcMsgTags {
         return hasValue("id");
     }
     
+    public static final String TEMP_MSG_ID = "chatty-temp-msg-id";
+    
+    public String getTempMsgId() {
+        return get(TEMP_MSG_ID);
+    }
+    
     public int getBits() {
         return getInteger("bits", 0);
     }

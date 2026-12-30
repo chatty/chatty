@@ -154,6 +154,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
         
         IS_BAN_MESSAGE, BAN_MESSAGE_COUNT, TIMESTAMP, USER, IS_USER_MESSAGE,
         URL_DELETED, DELETED_LINE, EMOTICON, IS_APPENDED_INFO, INFO_TEXT, BANS,
+        TEMP_MSG_ID, SEND_STATUS,
         BAN_MESSAGE, MSG_ID, ID_AUTOMOD, AUTOMOD_ACTION, USERICON, IMAGE_ID, ANIMATED,
         APPENDED_INFO_UPDATED, MENTION, USERICON_INFO, USERICON_SHARED_INFO, GENERAL_LINK,
         REPEAT_MESSAGE_COUNT, LOW_TRUST_INFO, IS_RESTRICTED, POWER_UP_INFO, CHATGIF,
@@ -690,6 +691,7 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
             setCustomColor(getCurrentParagraphOffset(), message.backgroundColor, message.colorSource);
         }
         setParagraphAttribute(getCurrentParagraphOffset(), Attribute.LINE_ID, message.lineId);
+        setParagraphAttribute(getCurrentParagraphOffset(), Attribute.TEMP_MSG_ID, message.tags.getTempMsgId());
         
         /**
          * Reduce line spacing since it's relative to line height and GIFs are
@@ -1129,6 +1131,11 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
                 text += String.format("(%d)", banCount);
             }
             
+            String sendStatus = (String)attributes.getAttribute(Attribute.SEND_STATUS);
+            if (!StringUtil.isNullOrEmpty(sendStatus)) {
+                text = StringUtil.append(text, " ", "("+sendStatus+")");
+            }
+            
             String autoModAction = (String)attributes.getAttribute(Attribute.AUTOMOD_ACTION);
             if (!StringUtil.isNullOrEmpty(autoModAction)) {
                 text = StringUtil.append(text, " ", "("+autoModAction+")");
@@ -1333,6 +1340,54 @@ public class ChannelTextPane extends JTextPane implements LinkListener, CachedIm
                     first = false;
                 }
             }
+        }
+    }
+    
+    /**
+     * Set actual msgid or error text to sent message.
+     * 
+     * @param tempMsgId The temporary id the message was output with
+     * @param msgId The actual id, or null if not known
+     * @param status Appended to the message, or null to remove a previous one
+     */
+    public void sentMessageResult(String tempMsgId, String msgId, String status) {
+        Element line = findLineBy(l -> l.getAttributes().containsAttribute(Attribute.TEMP_MSG_ID, tempMsgId));
+        if (line == null) {
+            return;
+        }
+        // Add msg id
+        if (msgId != null) {
+            // Collect first, since changing attributes can change the elements
+            // Normally user is one element, but it could not be (e.g. rainbow)
+            java.util.List<int[]> ranges = new ArrayList<>();
+            for (int i = 0; i < line.getElementCount(); i++) {
+                Element element = line.getElement(i);
+                if (getUserFromElement(element, true) != null) {
+                    ranges.add(new int[]{element.getStartOffset(), element.getEndOffset() - element.getStartOffset()});
+                }
+            }
+            SimpleAttributeSet attr = new SimpleAttributeSet();
+            attr.addAttribute(Attribute.MSG_ID, msgId);
+            for (int[] range : ranges) {
+                doc.setCharacterAttributes(range[0], range[1], attr, false);
+            }
+        }
+        // Add/remove info
+        boolean hasInfo = getFirstElementContainingAttributeKey(line, Attribute.SEND_STATUS) != null;
+        if (status != null || hasInfo) {
+            // If error status was set before, make clear if it's fine now
+            if (hasInfo && status == null && msgId != null) {
+                status = "message now sent";
+            }
+            if (status == null) {
+                status = "";
+            }
+            String status2 = status;
+            changeInfo(line, attributes -> {
+                // Keep the key, but nothing is shown if empty
+                attributes.addAttribute(Attribute.SEND_STATUS, status2);
+            });
+            scrollDownIfNecessary();
         }
     }
     

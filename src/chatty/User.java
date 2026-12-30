@@ -335,6 +335,31 @@ public class User implements Comparable<User> {
         addMessage(line, action, id, null, null, System.currentTimeMillis());
     }
     
+    public synchronized void addMessageTempId(String line, boolean action, String tempId) {
+        addMessage(line, action, MsgTags.TEMP_MSG_ID+tempId);
+    }
+    
+    /**
+     * Set the actual id of a previously added sent message.
+     * 
+     * @param tempMsgId The id provided when adding the message
+     * @param msgId The actual id
+     */
+    public synchronized void setSentMessageId(String tempMsgId, String msgId) {
+        if (lines != null && tempMsgId != null && msgId != null) {
+            for (int i=lines.size() - 1; i >= 0; i--) {
+                Message line = lines.get(i);
+                if (line instanceof TextMessage) {
+                    TextMessage msg = (TextMessage) line;
+                    if ((MsgTags.TEMP_MSG_ID+tempMsgId).equals(msg.getTempId())) {
+                        lines.set(i, new TextMessage(msg.getTime(), msg.text, msg.action, msgId, msg.lowTrust));
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    
     /**
      * Adds a single chatmessage with the current time.
      * 
@@ -563,7 +588,7 @@ public class User implements Comparable<User> {
             }
             if (m instanceof TextMessage) {
                 TextMessage tm = (TextMessage) m;
-                if (tm.id != null && tm.id.equals(data.aboutMessageId)) {
+                if (tm.getId() != null && tm.getId().equals(data.aboutMessageId)) {
                     lines.set(i, tm.addLowTrust(data));
                     return true;
                 }
@@ -613,7 +638,7 @@ public class User implements Comparable<User> {
         for (User.Message msg : lines) {
             String msgId = null;
             if (msg instanceof User.TextMessage) {
-                msgId = ((User.TextMessage) msg).id;
+                msgId = ((User.TextMessage) msg).getId();
             }
             else if (msg instanceof User.SubMessage) {
                 msgId = ((User.SubMessage) msg).id;
@@ -709,7 +734,7 @@ public class User implements Comparable<User> {
         for (Message msg : lines) {
             if (msg instanceof TextMessage) {
                 TextMessage textMsg = (TextMessage)msg;
-                if (msgId.equals(textMsg.id)) {
+                if (msgId.equals(textMsg.getId())) {
                     return textMsg;
                 }
             }
@@ -1330,7 +1355,7 @@ public class User implements Comparable<User> {
     public static class TextMessage extends Message {
         public final String text;
         public final boolean action;
-        public final String id;
+        private final String id;
         public final SuspiciousMessagePayload lowTrust;
         
         public TextMessage(long time, String message, boolean action, String id, SuspiciousMessagePayload lowTrust) {
@@ -1347,6 +1372,24 @@ public class User implements Comparable<User> {
         
         public boolean isAction() {
             return action;
+        }
+        
+        public String getId() {
+            if (id == null || id.startsWith(MsgTags.TEMP_MSG_ID)) {
+                return null;
+            }
+            return id;
+        }
+        
+        public String getAnyId() {
+            return id;
+        }
+        
+        public String getTempId() {
+            if (id != null && id.startsWith(MsgTags.TEMP_MSG_ID)) {
+                return id;
+            }
+            return null;
         }
         
         public TextMessage addLowTrust(SuspiciousMessagePayload data) {
@@ -1368,7 +1411,7 @@ public class User implements Comparable<User> {
         
         @Override
         public TextMessage addLowTrust(SuspiciousMessagePayload data) {
-            return new SharedTextMessage(getTime(), text, action, id, sourceId, sourceChannel, data);
+            return new SharedTextMessage(getTime(), text, action, getAnyId(), sourceId, sourceChannel, data);
         }
 
         @Override

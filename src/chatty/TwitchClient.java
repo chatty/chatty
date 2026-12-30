@@ -32,6 +32,7 @@ import chatty.gui.components.menus.UserContextMenu;
 import chatty.gui.components.textpane.ModLogInfo;
 import chatty.gui.components.updating.Stuff;
 import chatty.gui.defaults.DefaultsDialog;
+import chatty.gui.emoji.EmojiUtil;
 import chatty.splash.Splash;
 import chatty.util.BTTVEmotes;
 import chatty.util.BatchAction;
@@ -222,7 +223,6 @@ public class TwitchClient {
     
     private Webserver webserver;
     private final SettingsManager settingsManager;
-    private final SpamProtection spamProtection;
     public final CustomCommands customCommands;
     public final Commands commands = new Commands();
     private final TimerCommand timerCommand;
@@ -375,9 +375,6 @@ public class TwitchClient {
         statusHistory = new StatusHistory(settings);
         settings.addSettingsListener(statusHistory);
         
-        spamProtection = new SpamProtection();
-        spamProtection.setLinesPerSeconds(settings.getString("spamProtection"));
-        
         roomManager = new RoomManager(new MyRoomUpdatedListener());
         channelFavorites = new ChannelFavorites(settings, roomManager);
 
@@ -418,7 +415,7 @@ public class TwitchClient {
         g.showGui();
         
         autoModCommandHelper = new AutoModCommandHelper(g, api);
-        sendMessageManager = new SendMessageManager(api, g);
+        sendMessageManager = new SendMessageManager(api::sendChatMessage, new MySendMessageListener());
         
         timerCommand = new TimerCommand(settings, new TimerCommand.TimerAction() {
             @Override
@@ -1034,38 +1031,17 @@ public class TwitchClient {
         if (sendAsReply(channel, text)) {
             return;
         }
-        // Don't use for now, only for replies for testing
-        if (false) {
-            String tempMsgId = sendMessageManager.sendApiMessage(channel, text, null, false);
-            User user = c.localUserJoined(channel);
-            g.printMessage(user, text, false, MsgTags.create("chatty-temp-msg-id", tempMsgId));
-            if (allowCommandMessageLocally) {
-                modCommandAddStreamHighlight(user, text, MsgTags.EMPTY);
-            }
-//            api.sendChatMessage(Helper.toStream(channel), text, null, result -> {
-//                if (result.wasSent) {
-//                    User user = c.localUserJoined(channel);
-//                    g.printMessage(user, text, false);
-//                    if (allowCommandMessageLocally) {
-//                        modCommandAddStreamHighlight(user, text, MsgTags.EMPTY);
-//                    }
-//                }
-//                else {
-//                    g.printLine("# Message not sent: " + result.dropReasonMessage);
-//                }
-//            });
+        User user = c.localUserJoined(channel);
+        if (AccessChecker.hasScope(TokenInfo.Scope.USER_WRITE_CHAT)
+                && !Debugging.isEnabled("legacySendMsg")) {
+            sendApiMessage(user, text, text, null, MsgTags.EMPTY, false);
         }
         else {
-            if (c.sendSpamProtectedMessage(channel, text, false)) {
-                User user = c.localUserJoined(channel);
-                g.printMessage(user, text, false);
-                if (allowCommandMessageLocally) {
-                    modCommandAddStreamHighlight(user, text, MsgTags.EMPTY);
-                }
-            }
-            else {
-                g.printLine("# Message not sent to prevent ban: " + text);
-            }
+            c.sendMessage(channel, text, false);
+            g.printMessage(user, text, false);
+        }
+        if (allowCommandMessageLocally) {
+            modCommandAddStreamHighlight(user, text, MsgTags.EMPTY);
         }
     }
     
@@ -1093,7 +1069,7 @@ public class TwitchClient {
                     if (result.action != SelectReplyMessageResult.Action.SEND_NORMALLY) {
                         // Should not send normally, so return true
                         if (result.action == SelectReplyMessageResult.Action.REPLY) {
-                            sendReply(channel, actualMsg, username, result.atMsgId, result.atMsg);
+                            sendReply(channel, actualMsg, username, result.atMsgId);
                         }
                         else {
                             g.insert(text, false);
@@ -1113,22 +1089,69 @@ public class TwitchClient {
      * @param text The text to send (not null)
      * @param atUsername The username to address (not null)
      * @param atMsgId The msg-id to use as reply thread parent (not null)
-     * @param atMsg The parent msg text (may be null, if responding to the
-     * parent id of a thread, not as a first response)
      */
-    private void sendReply(String channel, String text, String atUsername, String atMsgId, String atMsg) {
-        String tempMsgId = sendMessageManager.sendApiMessage(channel, text, atMsgId, false);
-        MsgTags tags = MsgTags.create(
-                "reply-parent-msg-id", atMsgId,
-                // Could be used later on to attach actual msg id to message in chat
-                "chatty-temp-msg-id", tempMsgId);
+    private void sendReply(String channel, String text, String atUsername, String atMsgId) {
         User user = c.localUserJoined(channel);
         String localOutputText = text;
         if (!text.startsWith("@")) {
             localOutputText = String.format("@%s %s",
                                             atUsername, text);
         }
-        g.printMessage(user, localOutputText, false, tags);
+        sendApiMessage(user, text, localOutputText, atMsgId,
+                       MsgTags.create("reply-parent-msg-id", atMsgId), false);
+    }
+    
+    /**
+     * Output the message and send it through the API.
+     * 
+     * @param user The local user in the channel to send to (not null)
+     * @param text The text to send (not null)
+     * @param localOutputText The text to output (not null)
+     * @param replyToMsgId The msg-id to reply to (may be null)
+     * @param tags The tags for the output message (not null)
+     */
+    private void sendApiMessage(User user, String text, String localOutputText, String replyToMsgId, MsgTags tags, boolean action) {
+        String tempMsgId = sendMessageManager.createTempMsgId();
+        // Output first, so the result always finds the message
+        g.printMessage(user, localOutputText, action, MsgTags.addTag(tags, MsgTags.TEMP_MSG_ID, tempMsgId));
+        if (settings.getLong("emojiZWJ") == 2) {
+            text = EmojiUtil.encodeZWJ(text);
+        }
+        if (action) {
+            text = (char)1+"ACTION "+text+(char)1;
+        }
+        sendMessageManager.sendApiMessage(tempMsgId, user, text, replyToMsgId);
+    }
+    
+    private class MySendMessageListener implements SendMessageManager.Listener {
+
+        @Override
+        public void printMessage(QueuedMessage message) {
+            g.printMessage(message.user, message.text, message.action, message.tags);
+        }
+
+        @Override
+        public void messageSent(User user, String tempMsgId, String msgId) {
+            g.sentMessageResult(user, tempMsgId, msgId, null);
+        }
+
+        @Override
+        public void messageFailed(User user, String tempMsgId, String reason, boolean unconfirmed) {
+            g.sentMessageResult(user, tempMsgId, null, unconfirmed ? "may not have been sent" : "not sent");
+            g.printLine(user.getRoom(), String.format("# Message %s: %s",
+                    unconfirmed ? "may not have been sent" : "not sent",
+                    reason != null ? reason : "Unknown reason"));
+        }
+        
+    }
+    
+    /**
+     * Whether this might be an echo of a sent message, so it would already be
+     * output. Might still be ignored if it is not, but will get output later.
+     */
+    private boolean shouldIgnoreMessage(User user, String text, MsgTags tags, boolean action) {
+        return isOwnUsername(user.getName())
+                && sendMessageManager.shouldIgnoreMessage(user, text, tags, action);
     }
     
     public boolean isOwnUsername(String name) {
@@ -1316,7 +1339,7 @@ public class TwitchClient {
                     String atMsgId = p.getParameters().get("msg-id");
                     String atMsg = p.getParameters().get("msg");
                     String msg = p.getArgs();
-                    sendReply(p.getChannel(), msg, atUsername, atMsgId, atMsg);
+                    sendReply(p.getChannel(), msg, atUsername, atMsgId);
             }
             else {
                 g.printLine("Invalid reply parameters");
@@ -1962,10 +1985,6 @@ public class TwitchClient {
         } else if (command.equals("tsoffline")) {
             testStreamInfo.setOffline();
             g.addStreamInfo(testStreamInfo);
-        } else if (command.equals("testspam")) {
-            g.printLine("test" + spamProtection.getAllowance() + spamProtection.tryMessage());
-        } else if (command.equals("spamprotectioninfo")) {
-            g.printSystem("Spam Protection: "+spamProtection);
         } else if (command.equals("tsv")) {
             testStreamInfo.set("Title", new StreamCategory(null, "Game"), Integer.parseInt(parameter), -1, StreamType.LIVE);
         } else if (command.equals("tsvs")) {
@@ -2363,10 +2382,13 @@ public class TwitchClient {
     
     public void sendActionMessage(String channel, String message) {
         if (c.onChannel(channel, true)) {
-            if (c.sendSpamProtectedMessage(channel, message, true)) {
+            if (AccessChecker.hasScope(TokenInfo.Scope.USER_WRITE_CHAT)
+                    && !Debugging.isEnabled("legacySendMsg")) {
+                sendApiMessage(c.localUserJoined(channel), message, message, null, MsgTags.EMPTY, true);
+            }
+            else {
+                c.sendMessage(channel, message, true);
                 g.printMessage(c.localUserJoined(channel), message, true);
-            } else {
-                g.printLine("# Action Message not sent to prevent ban: " + message);
             }
         }
     }
@@ -2377,7 +2399,7 @@ public class TwitchClient {
             if (split.length == 2) {
                 String to = split[0];
                 String message = split[1];
-                c.sendSpamProtectedMessage(to, message, false);
+                c.sendMessage(to, message, false);
                 g.printLine(String.format("-> %s: %s", to, message));
                 return;
             }
@@ -3352,7 +3374,7 @@ public class TwitchClient {
 
         @Override
         public void authorizeUser(String code) {
-            c.sendSpamProtectedMessage("#frankerfacezauthorizer", "AUTH "+code, false);
+            c.sendMessage("#frankerfacezauthorizer", "AUTH "+code, false);
         }
 
         @Override
@@ -3412,7 +3434,9 @@ public class TwitchClient {
 
             // Output messages that arrived live while loading the history
             for (QueuedMessage msg : historyManager.getQueuedMessages(stream)) {
-                g.printMessage(msg.user, msg.text, msg.action, msg.tags);
+                if (!shouldIgnoreMessage(msg.user, msg.text, msg.tags, msg.action)) {
+                    g.printMessage(msg.user, msg.text, msg.action, msg.tags);
+                }
             }
         });
     }
@@ -3440,17 +3464,6 @@ public class TwitchClient {
             }
         }
         
-    }
-    
-    /**
-     * Only used for testing. You have to restart Chatty for the spam protection
-     * in the connectin to change.
-     * 
-     * @param value 
-     */
-    public void setLinesPerSeconds(String value) {
-        spamProtection.setLinesPerSeconds(value);
-        c.setSpamProtection(value);
     }
     
     /**
@@ -3662,8 +3675,7 @@ public class TwitchClient {
             }
             else {
                 if (!historyManager.addQueueMessage(user, text, tags, action)) {
-                    if (!isOwnUsername(user.getName())
-                            || !sendMessageManager.shouldIgnoreMessage(user, text, tags, action)) {
+                    if (!shouldIgnoreMessage(user, text, tags, action)) {
                         g.printMessage(user, text, action, tags);
                     }
                 }

@@ -135,7 +135,7 @@ public class PastMessages extends JTextArea {
                 
                 int simPercentage = 0;
                 if (!StringUtil.isNullOrEmpty(currentMessageId)
-                        && currentMessageId.equals(tm.id)) {
+                        && currentMessageId.equals(tm.getId())) {
                     startHighlight(b.length(), CURRENT_MSG);
                     b.append(">");
                     endHighlight(b.length(), CURRENT_MSG);

@@ -396,6 +396,10 @@ public final class Channel extends JPanel {
         text.userBanned(user, duration, reason, id);
     }
     
+    public void sentMessageResult(String tempMsgId, String msgId, String status) {
+        text.sentMessageResult(tempMsgId, msgId, status);
+    }
+    
     public void printCompact(String type, User user) {
         text.printCompact(type, user);
     }

@@ -93,7 +93,6 @@ public class TwitchConnection {
     private final IrcConnection irc;
 
     private final TwitchCommands twitchCommands;
-    private final SpamProtection spamProtection;
     private final ChannelStateManager channelStates = new ChannelStateManager();
     
     private final SentMessages sentMessages = new SentMessages();
@@ -105,8 +104,6 @@ public class TwitchConnection {
         this.settings = settings;
         this.twitchCommands = new TwitchCommands(this);
         this.rooms = rooms;
-        spamProtection = new SpamProtection();
-        spamProtection.setLinesPerSeconds(settings.getString("spamProtection"));
         users.setCapitalizedNames(settings.getBoolean("capitalizedNames"));
         users.setSettings(settings);
         users.addListener(new UserManager.UserManagerListener() {
@@ -160,14 +157,6 @@ public class TwitchConnection {
     
     public void setMaxReconnectionAttempts(long num) {
         this.maxReconnectionAttempts = num;
-    }
-    
-    public void setSpamProtection(String setting) {
-        spamProtection.setLinesPerSeconds(setting);
-    }
-    
-    public String getSpamProtectionInfo() {
-        return spamProtection.toString();
     }
     
     public void updateRoom(Room room) {
@@ -480,8 +469,8 @@ public class TwitchConnection {
     }
     
     /**
-     * Send a spam protected command to a channel, with the given echo message
-     * that will be displayed to the user.
+     * Send a message through IRC, with the given echo message that will be
+     * displayed to the user.
      * 
      * This doesn't check if you're actually on the channel.
      *
@@ -492,20 +481,19 @@ public class TwitchConnection {
      */
     public void sendCommandMessage(String channel, String message, String echo,
             MsgTags tags) {
-        if (sendSpamProtectedMessage(channel, message, false, tags)) {
+        if (sendMessage(channel, message, false, tags)) {
             info(channel, echo, null);
         } else {
             info(channel, "# Command not sent to prevent ban: " + message, null);
         }
     }
     
-    public boolean sendSpamProtectedMessage(String channel, String message, boolean action) {
-        return sendSpamProtectedMessage(channel, message, action, MsgTags.EMPTY);
+    public boolean sendMessage(String channel, String message, boolean action) {
+        return sendMessage(channel, message, action, MsgTags.EMPTY);
     }
     
     /**
-     * Tries to send a spam protected message, which will either be send or not,
-     * depending on the status of the spam protection.
+     * Send a message through IRC.
      * 
      * <p>This doesn't check if you're actually on the channel.</p>
      *
@@ -514,25 +502,21 @@ public class TwitchConnection {
      * @param action
      * @return true if the message was send, false otherwise
      */
-    public boolean sendSpamProtectedMessage(String channel, String message,
-            boolean action, MsgTags tags) {
-        if (!spamProtection.check()) {
-            return false;
-        } else {
-            if (settings.getLong("emojiZWJ") == 2) {
-                message = EmojiUtil.encodeZWJ(message);
-            }
-            if (Helper.isChatroomChannel(channel)) {
-                sentMessages.messageSent(channel, message);
-            }
-            spamProtection.increase();
-            if (action) {
-                irc.sendActionMessage(channel, message);
-            } else {
-                irc.sendMessage(channel, message, tags);
-            }
-            return true;
+    public boolean sendMessage(String channel, String message,
+                                            boolean action, MsgTags tags) {
+        if (settings.getLong("emojiZWJ") == 2) {
+            message = EmojiUtil.encodeZWJ(message);
         }
+        if (Helper.isChatroomChannel(channel)) {
+            sentMessages.messageSent(channel, message);
+        }
+        if (action) {
+            irc.sendActionMessage(channel, message);
+        }
+        else {
+            irc.sendMessage(channel, message, tags);
+        }
+        return true;
     }
 
     public int getNumJoinedChannels() {

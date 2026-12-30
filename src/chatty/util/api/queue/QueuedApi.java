@@ -9,6 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.Semaphore;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -142,6 +143,27 @@ public class QueuedApi {
             request.setJSONData(requestMethod, data);
         }
         addRequest(1, request, listener);
+    }
+    
+    /**
+     * Perform a request even if an identical one is already pending, so the
+     * listener is always called. Also takes precedence over other requests.
+     * 
+     * Intended for requests where every single one has an effect, such as
+     * sending a chat message.
+     * 
+     * @param url
+     * @param requestMethod
+     * @param data
+     * @param token
+     * @param listener 
+     */
+    public void addAlways(String url, String requestMethod, Map<String, String> data,
+            String token, ResultListener listener) {
+        Request request = new Request(url);
+        request.setToken(token);
+        request.setJSONData(requestMethod, data);
+        queue.add(new Entry(0, request, listener));
     }
     
     private void addRequest(int priority, Request request, ResultListener listener) {

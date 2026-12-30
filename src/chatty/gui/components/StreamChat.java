@@ -167,6 +167,10 @@ public class StreamChat extends JDialog {
         textPane.userBanned(user, duration, reason, id);
     }
     
+    public void sentMessageResult(String tempMsgId, String msgId, String status) {
+        textPane.sentMessageResult(tempMsgId, msgId, status);
+    }
+    
     public void setMessageTimeout(int seconds) {
         textPane.setMessageTimeout(seconds);
     }
