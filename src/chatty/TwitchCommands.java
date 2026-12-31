@@ -219,7 +219,7 @@ public class TwitchCommands {
         commands.add("raid", p -> {
             Commands.CommandParsedArgs args = p.parsedArgs(1, 1);
             channelCommand(client, p, args, listener -> {
-                api.startRaid(p.getRoom(), args.get(0), listener);
+                api.startRaid(p.getRoom(), StringUtil.trim(args.get(0)), listener);
             }, () -> args.get(0));
         });
         commands.add("unraid", p -> {
