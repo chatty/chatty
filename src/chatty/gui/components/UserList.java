@@ -16,6 +16,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.ArrayList;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListSelectionModel;
 import javax.swing.JList;
 
 /**
@@ -35,6 +36,7 @@ public class UserList extends JList<User> {
                     Settings settings) {
         data = new UserlistModel<>();
         this.setModel(data);
+        this.setSelectionModel(new UserListSelectionModel());
         this.setCellRenderer(new DefaultListCellRenderer() {
             
             @Override
@@ -177,6 +179,27 @@ public class UserList extends JList<User> {
         }
     }
     
-    
+    /**
+     * By default entries inserted at the position of a selected entry get
+     * selected as well. Since users are added automatically, that would select
+     * users the user never selected.
+     */
+    private static class UserListSelectionModel extends DefaultListSelectionModel {
+        
+        @Override
+        public void insertIndexInterval(int index, int length, boolean before) {
+            super.insertIndexInterval(index, length, before);
+            int first = before ? index : index + 1;
+            if (isSelectedIndex(first)) {
+                int anchor = getAnchorSelectionIndex();
+                int lead = getLeadSelectionIndex();
+                removeSelectionInterval(first, first + length - 1);
+                // Changing the selection also changes these, so restore them
+                setAnchorSelectionIndex(anchor);
+                moveLeadSelectionIndex(lead);
+            }
+        }
+        
+    }
     
 }
